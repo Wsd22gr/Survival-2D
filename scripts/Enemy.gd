@@ -117,15 +117,22 @@ func _build() -> void:
 	var rect := RectangleShape2D.new()
 	var w := 22.0 if not is_boss else 78.0
 	var h := 22.0 if not is_boss else 100.0
-	if etype == "samurai":
-		w = 28.0
-		h = 34.0
-	elif etype in ["boar", "scorpion"]:
-		w = 32.0
-		h = 24.0
-	elif etype == "wraith":
-		w = 26.0
-		h = 34.0
+	match etype:
+		"slime":
+			w = 24.0
+			h = 19.0
+		"goblin":
+			w = 26.0
+			h = 30.0
+		"wolf", "boar", "scorpion":
+			w = 34.0
+			h = 25.0
+		"skeleton", "samurai", "wraith":
+			w = 27.0
+			h = 36.0
+		"brute":
+			w = 38.0
+			h = 38.0
 	rect.size = Vector2(w, h)
 	shape.shape = rect
 	shape.position = Vector2(0, -h * 0.5)
@@ -436,6 +443,80 @@ func _roll_drops() -> Array:
 
 func _build_creature_visual(width: float, height: float) -> void:
 	match etype:
+		"slime":
+			var shine := Polygon2D.new()
+			shine.polygon = PackedVector2Array([Vector2(-7, -height + 5), Vector2(-2, -height + 2), Vector2(0, -height + 7)])
+			shine.color = Color(0.82, 1.0, 0.67, 0.85)
+			vis.add_child(shine)
+			var bubble := Polygon2D.new()
+			bubble.polygon = _circle_points(2.5, 7)
+			bubble.position = Vector2(width * 0.25, -height * 0.7)
+			bubble.color = Color(0.72, 1.0, 0.55, 0.7)
+			vis.add_child(bubble)
+		"goblin":
+			for side in [-1, 1]:
+				var ear := Polygon2D.new()
+				ear.polygon = PackedVector2Array([Vector2(0, 0), Vector2(side * 10, -4), Vector2(side * 7, 5)])
+				ear.position = Vector2(side * width * 0.38, -height + 12)
+				ear.color = _color().lightened(0.16)
+				vis.add_child(ear)
+			var vest := Polygon2D.new()
+			vest.polygon = PackedVector2Array([Vector2(-width * 0.36, -height * 0.58), Vector2(0, -height * 0.72), Vector2(width * 0.36, -height * 0.58), Vector2(width * 0.28, -5), Vector2(-width * 0.28, -5)])
+			vest.color = Color(0.34, 0.24, 0.12)
+			vis.add_child(vest)
+			var dagger := Line2D.new()
+			dagger.points = PackedVector2Array([Vector2(0, 0), Vector2(5, -12), Vector2(9, -18)])
+			dagger.position = Vector2(width * 0.42, -height * 0.2)
+			dagger.width = 2.0
+			dagger.default_color = Color(0.78, 0.82, 0.84)
+			vis.add_child(dagger)
+		"wolf":
+			for side in [-1, 1]:
+				var ear := Polygon2D.new()
+				ear.polygon = PackedVector2Array([Vector2(0, 0), Vector2(2, -10), Vector2(8, -2)])
+				ear.position = Vector2(side * 5, -height + 4)
+				ear.color = _color().lightened(0.18)
+				vis.add_child(ear)
+			var muzzle := Polygon2D.new()
+			muzzle.polygon = PackedVector2Array([Vector2(4, -height * 0.7), Vector2(15, -height * 0.62), Vector2(8, -height * 0.43), Vector2(0, -height * 0.55)])
+			muzzle.color = Color(0.66, 0.64, 0.62)
+			vis.add_child(muzzle)
+			creature_tail = Line2D.new()
+			creature_tail.points = PackedVector2Array([Vector2(-width * 0.35, -height * 0.54), Vector2(-width * 0.56, -height * 0.82), Vector2(-width * 0.72, -height * 0.65)])
+			creature_tail.width = 4.0
+			creature_tail.default_color = _color().darkened(0.14)
+			vis.add_child(creature_tail)
+		"skeleton":
+			var spine := Line2D.new()
+			spine.points = PackedVector2Array([Vector2(0, -height * 0.74), Vector2(0, -height * 0.2)])
+			spine.width = 3.0
+			spine.default_color = Color(0.76, 0.72, 0.62)
+			vis.add_child(spine)
+			for rib in range(3):
+				var bone := Line2D.new()
+				var y := -height * 0.65 + rib * 6.0
+				bone.points = PackedVector2Array([Vector2(-7, y), Vector2(0, y + 2), Vector2(7, y)])
+				bone.width = 2.0
+				bone.default_color = Color(0.95, 0.91, 0.8)
+				vis.add_child(bone)
+			for side in [-1, 1]:
+				var leg_bone := Line2D.new()
+				leg_bone.points = PackedVector2Array([Vector2(0, -6), Vector2(side * 5, -2), Vector2(side * 6, 0)])
+				leg_bone.width = 3.0
+				leg_bone.default_color = Color(0.85, 0.82, 0.73)
+				vis.add_child(leg_bone)
+		"brute":
+			for side in [-1, 1]:
+				var plate := Polygon2D.new()
+				plate.polygon = PackedVector2Array([Vector2(0, 0), Vector2(side * 13, -3), Vector2(side * 10, 7), Vector2(side * 2, 9)])
+				plate.position = Vector2(side * width * 0.28, -height * 0.6)
+				plate.color = Color(0.33, 0.16, 0.13)
+				vis.add_child(plate)
+				var horn := Polygon2D.new()
+				horn.polygon = PackedVector2Array([Vector2(0, 0), Vector2(side * 7, -4), Vector2(side * 4, -12)])
+				horn.position = Vector2(side * width * 0.3, -height + 8)
+				horn.color = Color(0.82, 0.72, 0.53)
+				vis.add_child(horn)
 		"bat":
 			for side in [-1, 1]:
 				var wing := Polygon2D.new()
@@ -482,5 +563,13 @@ func _build_creature_visual(width: float, height: float) -> void:
 	var eyes := ColorRect.new()
 	eyes.size = Vector2(7, 3)
 	eyes.position = Vector2(2, -height + 5)
-	eyes.color = Color(1.0, 0.84, 0.35) if etype in ["bat", "wraith", "scorpion"] else Color(0.95, 0.2, 0.12)
+	eyes.color = Color(1.0, 0.84, 0.35) if etype in ["bat", "wraith", "scorpion", "skeleton"] else Color(0.95, 0.2, 0.12)
 	vis.add_child(eyes)
+
+
+func _circle_points(radius: float, steps: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in range(steps):
+		var angle := TAU * float(i) / float(steps)
+		points.append(Vector2(cos(angle) * radius, sin(angle) * radius))
+	return points

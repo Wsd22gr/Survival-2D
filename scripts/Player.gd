@@ -21,6 +21,8 @@ var slash_fx: Line2D
 var held_item_visual: Node2D
 var held_item_body: Polygon2D
 var held_item_detail: Polygon2D
+var left_leg: Node2D
+var right_leg: Node2D
 var walk_time := 0.0
 
 @onready var vis: Node2D = $Visual
@@ -40,6 +42,13 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
+	var shadow := Polygon2D.new()
+	shadow.polygon = PackedVector2Array([
+		Vector2(-10, -1), Vector2(-7, -3), Vector2(0, -4),
+		Vector2(7, -3), Vector2(10, -1), Vector2(6, 0), Vector2(-7, 0),
+	])
+	shadow.color = Color(0.04, 0.06, 0.08, 0.32)
+	vis.add_child(shadow)
 	var head := ColorRect.new()
 	head.size = Vector2(14, 14)
 	head.position = Vector2(-7, -36)
@@ -50,18 +59,26 @@ func _build_visual() -> void:
 	hair.position = Vector2(-8, -40)
 	hair.color = Color(0.35, 0.18, 0.08)
 	vis.add_child(hair)
+	var hair_lock := Polygon2D.new()
+	hair_lock.polygon = PackedVector2Array([Vector2(-7, -39), Vector2(7, -39), Vector2(3, -34), Vector2(-5, -34)])
+	hair_lock.color = Color(0.45, 0.24, 0.11)
+	vis.add_child(hair_lock)
 	var body := ColorRect.new()
 	body.name = "Body"
 	body.size = Vector2(16, 16)
 	body.position = Vector2(-8, -22)
 	body.color = Color(0.2, 0.55, 0.35)
 	vis.add_child(body)
-	var legs := ColorRect.new()
-	legs.name = "Legs"
-	legs.size = Vector2(14, 14)
-	legs.position = Vector2(-7, -6)
-	legs.color = Color(0.22, 0.22, 0.38)
-	vis.add_child(legs)
+	var shoulder := ColorRect.new()
+	shoulder.name = "Shoulder"
+	shoulder.size = Vector2(18, 5)
+	shoulder.position = Vector2(-9, -22)
+	shoulder.color = Color(0.25, 0.64, 0.4)
+	vis.add_child(shoulder)
+	left_leg = _make_leg("LeftLeg", -3.0)
+	right_leg = _make_leg("RightLeg", 3.0)
+	vis.add_child(left_leg)
+	vis.add_child(right_leg)
 	var tunic_trim := ColorRect.new()
 	tunic_trim.size = Vector2(12, 2)
 	tunic_trim.position = Vector2(-6, -9)
@@ -77,6 +94,16 @@ func _build_visual() -> void:
 	eye.position = Vector2(3, -34)
 	eye.color = Color(0.12, 0.13, 0.15)
 	vis.add_child(eye)
+	var belt := ColorRect.new()
+	belt.size = Vector2(15, 3)
+	belt.position = Vector2(-7, -8)
+	belt.color = Color(0.24, 0.17, 0.12)
+	vis.add_child(belt)
+	var belt_buckle := ColorRect.new()
+	belt_buckle.size = Vector2(3, 3)
+	belt_buckle.position = Vector2(2, -8)
+	belt_buckle.color = Color(0.95, 0.72, 0.3)
+	vis.add_child(belt_buckle)
 	weapon_root = Node2D.new()
 	weapon_root.name = "Weapon"
 	weapon_root.position = Vector2(9, -17)
@@ -167,6 +194,23 @@ func _build_areas() -> void:
 	add_child(hurt)
 
 
+func _make_leg(leg_name: String, x: float) -> Node2D:
+	var leg := Node2D.new()
+	leg.name = leg_name
+	leg.position = Vector2(x, -7.0)
+	var pants := ColorRect.new()
+	pants.size = Vector2(6, 8)
+	pants.position = Vector2(-3, 0)
+	pants.color = Color(0.22, 0.22, 0.38)
+	leg.add_child(pants)
+	var boot := ColorRect.new()
+	boot.size = Vector2(8, 4)
+	boot.position = Vector2(-4, 6)
+	boot.color = Color(0.27, 0.17, 0.11)
+	leg.add_child(boot)
+	return leg
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
@@ -182,17 +226,16 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	walk_time += delta * absf(velocity.x) * 0.045
 	var body := vis.get_node_or_null("Body") as ColorRect
-	var legs := vis.get_node_or_null("Legs") as ColorRect
 	if absf(velocity.x) > 5.0 and is_on_floor():
 		if body:
 			body.position.y = -22.0 + absf(sin(walk_time)) * 1.5
-		if legs:
-			legs.position.y = -6.0 + sin(walk_time) * 2.0
+		left_leg.rotation = sin(walk_time) * 0.42
+		right_leg.rotation = -sin(walk_time) * 0.42
 	else:
 		if body:
 			body.position.y = -22.0
-		if legs:
-			legs.position.y = -6.0
+		left_leg.rotation = 0.0
+		right_leg.rotation = 0.0
 	attack_cd = maxf(0.0, attack_cd - delta)
 	invuln = maxf(0.0, invuln - delta)
 	anim_slash = maxf(0.0, anim_slash - delta)
@@ -342,6 +385,9 @@ func _update_armor_color() -> void:
 		body.color = Color(0.2, 0.55, 0.35)
 	else:
 		body.color = Game.item_def(Game.equipped_armor).color
+	var shoulder := vis.get_node_or_null("Shoulder") as ColorRect
+	if shoulder:
+		shoulder.color = body.color.lightened(0.16)
 
 
 func _refresh_equipment_visual() -> void:
@@ -352,19 +398,33 @@ func _refresh_equipment_visual() -> void:
 		active_slot = Game.inventory[Game.selected_hotbar]
 	var active_id := str(active_slot.id) if active_slot != null else ""
 	var active_def: Dictionary = Game.item_def(active_id) if active_id != "" else {}
-	var holding_weapon: bool = str(active_def.get("type", "")) == "weapon"
-	var ranged: bool = holding_weapon and bool(active_def.get("ranged", false))
-	weapon_blade.visible = holding_weapon and not ranged
-	weapon_guard.visible = holding_weapon and not ranged
-	weapon_handle.visible = holding_weapon and not ranged
+	var holding_item: bool = active_id != "" and str(active_def.get("type", "")) != "weapon"
+	var equipped_id := Game.equipped_weapon
+	var equipped_def: Dictionary = Game.item_def(equipped_id) if equipped_id != "" else {}
+	var holding_weapon := equipped_id != ""
+	var show_weapon := holding_weapon and not holding_item
+	var ranged: bool = show_weapon and bool(equipped_def.get("ranged", false))
+	weapon_root.visible = show_weapon
+	weapon_blade.visible = show_weapon and not ranged
+	weapon_guard.visible = show_weapon and not ranged
+	weapon_handle.visible = show_weapon and not ranged
 	weapon_bow.visible = ranged
 	weapon_bowstring.visible = ranged
-	held_item_visual.visible = active_id != "" and not holding_weapon
-	if holding_weapon and not ranged:
-		weapon_blade.color = active_def.color.lightened(0.25)
-		weapon_guard.color = active_def.color.darkened(0.18)
+	held_item_visual.visible = holding_item
+	if show_weapon and not ranged:
+		weapon_blade.color = equipped_def.color.lightened(0.25)
+		weapon_guard.color = equipped_def.color.darkened(0.18)
+		match equipped_id:
+			"wood_sword":
+				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -18), Vector2(0, -25), Vector2(-4, -18)])
+			"steel_sword":
+				weapon_blade.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, -22), Vector2(0, -30), Vector2(-2, -22)])
+			"boss_blade":
+				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(2, -8), Vector2(5, -12), Vector2(2, -16), Vector2(4, -22), Vector2(0, -31), Vector2(-4, -23), Vector2(-2, -16), Vector2(-5, -12), Vector2(-2, -8)])
+			_:
+				weapon_blade.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(3, -19), Vector2(0, -26), Vector2(-3, -19)])
 	if ranged:
-		weapon_bow.default_color = active_def.color
+		weapon_bow.default_color = equipped_def.color
 	if held_item_visual.visible:
 		var item_type := str(active_def.get("type", "resource"))
 		held_item_body.color = active_def.color.lightened(0.12)

@@ -29,9 +29,10 @@ Kliknięcie przedmiotu w ekwipunku wybiera go; nie zużywa go. Przepisy rzemieś
 
 ## Świat i przetrwanie
 
-- Teren generuje się z ziarna zapisywanego z grą. Powierzchnia ma zróżnicowane wysokości, a w fragmentach pojawiają się dodatkowe półki skalne, po których można skakać.
+- Teren generuje się z ziarna zapisywanego z grą. Powierzchnia ma zróżnicowane wysokości i dwie skakalne półki. Co pewien dystans można znaleźć zejście do dwóch podziemnych poziomów z tunelami, stalaktytami, kryształami, własnymi półkami, skrzyniami i potworami.
 - Biomy mają własne kolory nieba, ziemi i roślinności: łąki, las, pustynia, bagna, śnieżne pustkowia, kraina sakury i obszary wulkaniczne. Biom wpływa także na napotykane stworzenia.
 - Skrzynie, pułapki, drzewa, potwory i ogniska są rozmieszczane proceduralnie. Pułapki zadają obrażenia przy kontakcie; ogniska zapisują punkt odrodzenia.
+- Drzewa zmieniają wygląd zależnie od klimatu: rosną tu m.in. kwitnące drzewa sakury, ośnieżone sosny, bagienne konary i kaktusy. Drzewa i część stworzeń mają delikatną animację.
 - Głód i pragnienie stopniowo spadają. Gdy jedno z nich osiągnie zero, postać traci zdrowie. Jedzenie, woda i mikstury uzupełniają odpowiednie potrzeby lub leczą.
 - Po utracie całego zdrowia postać wraca do ostatniego zapisanego ogniska (na początku gry — do punktu startowego). Odrodzenie przywraca część zdrowia i minimum jedzenia oraz wody.
 - Poziomy zdobywa się za pokonywanie potworów. Poziom zwiększa moc i maksymalne zdrowie; broń i zbroja również wpływają na moc, obrażenia lub obronę.
@@ -39,7 +40,7 @@ Kliknięcie przedmiotu w ekwipunku wybiera go; nie zużywa go. Przepisy rzemieś
 
 ## Walka, łupy i budowanie
 
-Potwory mają własne zdrowie, moc, obrażenia i łupy. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony i zjawy. Latające zjawy i nietoperze podążają za graczem w powietrzu; każdy przeciwnik ma odrębny wygląd, a ruch, atak mieczem i otrzymywanie obrażeń są animowane.
+Potwory mają własne zdrowie, moc, obrażenia i łupy. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony i zjawy. Latające zjawy i nietoperze podążają za graczem w powietrzu; stworzenia mają odrębne sylwetki i detale, a ich ruch, machanie skrzydłami lub ogonem, ataki i otrzymywanie obrażeń są animowane. W tunelach czekają osobne spotkania i łupy.
 
 Zbieraj drewno, kamień, żelazo, skórę, jedzenie i zioła, aby wytwarzać broń, zbroje, mikstury oraz bloki konstrukcyjne. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu fragmentu świata.
 

@@ -55,8 +55,10 @@ func _set_fill(fill: ColorRect, bg: ColorRect, t: float) -> void:
 func _refresh_stats() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var tiles := 0
+	var world_y := 0.0
 	if player:
 		tiles = int(player.global_position.x / Game.TILE)
+		world_y = player.global_position.y
 	var wname := "pięści"
 	if Game.equipped_weapon != "":
 		wname = Game.item_def(Game.equipped_weapon).name
@@ -68,9 +70,13 @@ func _refresh_stats() -> void:
 		"swamp": "Bagna", "snow": "Śnieżne pustkowia",
 		"cherry_samurai": "Sakura", "volcanic": "Wulkan",
 	}.get(Game.biome_at(tiles), "Nieznany teren")
-	stats_label.text = "POZ %d   MOC %d   HP %d/%d\nJedzenie %d   Woda %d   Kratka %d   Biom: %s\nBroń: %s   Zbroja: %s\nNastępny boss za ~%d kratek · eksploruj LEWO/PRAWO" % [
+	var depth_name := "Powierzchnia"
+	for layer in range(2):
+		if world_y >= Game.cave_roof(tiles, layer) and world_y <= Game.cave_floor(tiles, layer) + 20.0:
+			depth_name = "Jaskinia %d" % (layer + 1)
+	stats_label.text = "POZ %d   MOC %d   HP %d/%d\nJedzenie %d   Woda %d   Kratka %d   %s · %s\nBroń: %s   Zbroja: %s\nNastępny boss za ~%d kratek · eksploruj LEWO/PRAWO" % [
 		Game.level, Game.player_power(), int(Game.hp), int(Game.max_hp),
-		int(Game.hunger), int(Game.thirst), tiles, biome_name,
+		int(Game.hunger), int(Game.thirst), tiles, biome_name, depth_name,
 		wname, aname, Game.next_boss_tiles(tiles)
 	]
 

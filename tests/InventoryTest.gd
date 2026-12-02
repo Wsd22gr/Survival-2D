@@ -82,9 +82,26 @@ func _run_tests() -> void:
 			has_checkpoint = true
 			break
 	_check(has_checkpoint, "Wygenerowany świat powinien zawierać ogniska-punkty kontrolne.")
+	_check(game.cave_floor(400, 0) > game.cave_roof(400, 0), "Tunele powinny mieć przechodnią przestrzeń między stropem a podłogą.")
+	var entrance_found := false
+	for tile in range(0, 112):
+		if game.cave_entrance_at(tile):
+			entrance_found = true
+			break
+	_check(entrance_found, "W proceduralnym świecie powinny generować się wejścia do jaskiń.")
+	var cave_mob_found := false
+	for chunk_index in range(20):
+		for entity in game.ensure_chunk_state(chunk_index).entities:
+			if str(entity.get("kind", "")) == "mob" and int(entity.get("layer", 0)) > 0:
+				cave_mob_found = true
+				break
+		if cave_mob_found:
+			break
+	_check(cave_mob_found, "Podziemne poziomy powinny generować własne potwory.")
 	var chunk: Variant = load("res://scripts/Chunk.gd").new()
 	chunk.build(1)
-	_check(chunk._ledge_data().size() == 2, "Fragment świata powinien mieć dwa dostępne piętra platform.")
+	_check(chunk._ledge_data().size() == 4, "Fragment świata powinien mieć półki na powierzchni i w obu poziomach jaskiń.")
+	_check(chunk.get_child_count() >= 80, "Tunele powinny mieć kolizje ścian i podłóg, a nie być tylko dekoracją.")
 	chunk.free()
 	var builder_ids := []
 	for recipe_data in game.RECIPES:

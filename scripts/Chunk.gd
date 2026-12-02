@@ -18,16 +18,27 @@ func build(chunk_index: int) -> void:
 
 
 func _build_collision() -> void:
-	var poly := CollisionPolygon2D.new()
-	var pts := PackedVector2Array()
-	var w := Game.CHUNK_TILES * Game.TILE
-	for i in range(Game.CHUNK_TILES + 1):
-		pts.append(Vector2(i * Game.TILE, heights[i]))
-	pts.append(Vector2(w, 1400))
-	pts.append(Vector2(0, 1400))
-	poly.polygon = pts
-	add_child(poly)
+	for i in range(Game.CHUNK_TILES):
+		var world_tile := index * Game.CHUNK_TILES + i
+		if Game.cave_entrance_at(world_tile):
+			continue
+		var x := i * Game.TILE + Game.TILE * 0.5
+		var surface := minf(heights[i], heights[i + 1])
+		_add_solid_segment(x, surface, Game.cave_roof(world_tile, 0))
+		_add_solid_segment(x, Game.cave_floor(world_tile, 0), Game.cave_roof(world_tile, 1))
+		_add_solid_segment(x, Game.cave_floor(world_tile, 1), 1400.0)
 	_build_ledge()
+
+
+func _add_solid_segment(x: float, top: float, bottom: float) -> void:
+	if bottom <= top:
+		return
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(Game.TILE, bottom - top)
+	shape.shape = rect
+	shape.position = Vector2(x, (top + bottom) * 0.5)
+	add_child(shape)
 
 
 func _ledge_data() -> Array[Dictionary]:
@@ -43,6 +54,15 @@ func _ledge_data() -> Array[Dictionary]:
 			"x": float(center_tile * Game.TILE + Game.TILE * 0.5),
 			"y": ground - height_above_ground,
 			"width": float(rng.randi_range(5, 7) * Game.TILE),
+		})
+	for layer in range(2):
+		var center_tile := rng.randi_range(5, Game.CHUNK_TILES - 6)
+		var world_tile := index * Game.CHUNK_TILES + center_tile
+		platforms.append({
+			"x": float(center_tile * Game.TILE + Game.TILE * 0.5),
+			"y": Game.cave_floor(world_tile, layer) - rng.randf_range(34.0, 42.0),
+			"width": float(rng.randi_range(4, 6) * Game.TILE),
+			"layer": layer + 1,
 		})
 	return platforms
 
@@ -74,13 +94,32 @@ func _draw() -> void:
 		var stone: Color = colors["stone"]
 		var grass: Color = colors["grass"]
 		var texture_shift := 0.025 if posmod(world_tile, 2) == 0 else -0.025
-		draw_rect(Rect2(x0, top + 18, Game.TILE, 1400 - top - 18), stone.darkened(0.14))
-		draw_rect(Rect2(x0, top, Game.TILE, 18), dirt.lightened(texture_shift))
-		draw_rect(Rect2(x0, top, Game.TILE, 5), grass)
-		draw_line(Vector2(x0, top + 7), Vector2(x0 + Game.TILE, top + 7), dirt.lightened(0.16), 1.0)
-		if posmod(world_tile + Game.seed_value, 7) == 0:
-			draw_rect(Rect2(x0 + 4, top + 34, 3, 5), stone.lightened(0.2))
-			draw_rect(Rect2(x0 + 10, top + 58, 4, 3), dirt.lightened(0.18))
+		if Game.cave_entrance_at(world_tile):
+			draw_rect(Rect2(x0, top, Game.TILE, 1400.0 - top), Color(0.035, 0.045, 0.065))
+			draw_line(Vector2(x0 + 1, top), Vector2(x0 + 1, 1400), stone.lightened(0.12), 2.0)
+			draw_line(Vector2(x0 + Game.TILE - 1, top), Vector2(x0 + Game.TILE - 1, 1400), stone.darkened(0.28), 2.0)
+			draw_rect(Rect2(x0 - 1, top - 4, Game.TILE + 2, 5), stone.lightened(0.18))
+			draw_circle(Vector2(x0 + 8, top + 12), 5.0, Color(0.25, 0.68, 0.86, 0.28))
+			draw_circle(Vector2(x0 + 8, top + 12), 2.0, Color(0.55, 0.88, 1.0, 0.82))
+		else:
+			var upper_roof := Game.cave_roof(world_tile, 0)
+			var upper_floor := Game.cave_floor(world_tile, 0)
+			var lower_roof := Game.cave_roof(world_tile, 1)
+			var lower_floor := Game.cave_floor(world_tile, 1)
+			draw_rect(Rect2(x0, top + 18, Game.TILE, upper_roof - top - 18), stone.darkened(0.14))
+			draw_rect(Rect2(x0, top, Game.TILE, 18), dirt.lightened(texture_shift))
+			draw_rect(Rect2(x0, top, Game.TILE, 5), grass)
+			draw_line(Vector2(x0, top + 7), Vector2(x0 + Game.TILE, top + 7), dirt.lightened(0.16), 1.0)
+			draw_rect(Rect2(x0, upper_floor, Game.TILE, lower_roof - upper_floor), stone.darkened(0.14))
+			draw_rect(Rect2(x0, lower_floor, Game.TILE, 1400.0 - lower_floor), stone.darkened(0.14))
+			if posmod(world_tile + Game.seed_value, 7) == 0:
+				draw_rect(Rect2(x0 + 4, top + 34, 3, 5), stone.lightened(0.2))
+				draw_rect(Rect2(x0 + 10, top + 58, 4, 3), dirt.lightened(0.18))
+			if posmod(world_tile + Game.seed_value, 11) == 0:
+				draw_line(Vector2(x0 + 3, top + 86), Vector2(x0 + 8, top + 91), stone.lightened(0.16), 1.0)
+				draw_line(Vector2(x0 + 8, top + 91), Vector2(x0 + 12, top + 89), stone.lightened(0.16), 1.0)
+			_draw_cave_details(world_tile, x0, stone, 0)
+			_draw_cave_details(world_tile, x0, stone, 1)
 	for i in range(w):
 		var world_tile := index * w + i
 		var x0 := i * Game.TILE
@@ -93,14 +132,44 @@ func _draw() -> void:
 		var biome := Game.biome_at(index * Game.CHUNK_TILES + int(x / Game.TILE))
 		var colors: Dictionary = Game.biome_colors(biome)
 		var stone: Color = colors.stone
-		draw_rect(Rect2(x - width * 0.5, y - 5.0, width, 10.0), stone.darkened(0.18))
-		draw_rect(Rect2(x - width * 0.5, y - 5.0, width, 3.0), stone.lightened(0.12))
+		var cave_layer := int(ledge.get("layer", 0))
+		var platform_color := stone if cave_layer == 0 else stone.darkened(0.12)
+		draw_rect(Rect2(x - width * 0.5, y - 5.0, width, 10.0), platform_color.darkened(0.18))
+		draw_rect(Rect2(x - width * 0.5, y - 5.0, width, 3.0), platform_color.lightened(0.12))
 		for seam in range(1, int(width / 24.0)):
 			var seam_x := x - width * 0.5 + seam * 24.0
-			draw_line(Vector2(seam_x, y - 2.0), Vector2(seam_x + 4.0, y + 4.0), stone.darkened(0.28), 1.0)
+			draw_line(Vector2(seam_x, y - 2.0), Vector2(seam_x + 4.0, y + 4.0), platform_color.darkened(0.28), 1.0)
 	if index == 0:
 		draw_rect(Rect2(8, heights[1] - 52, 6, 52), Color(0.9, 0.2, 0.2))
 		draw_rect(Rect2(8, heights[1] - 52, 28, 16), Color(0.85, 0.15, 0.15))
+
+
+func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> void:
+	var roof := Game.cave_roof(world_tile, layer)
+	var floor := Game.cave_floor(world_tile, layer)
+	var cadence := posmod(world_tile + Game.seed_value + layer * 19, 17)
+	draw_rect(Rect2(x, roof, Game.TILE, 5), stone.darkened(0.24))
+	draw_rect(Rect2(x, floor - 5, Game.TILE, 5), stone.lightened(0.08))
+	if cadence == 0 or cadence == 9:
+		var stalactite_height := 10.0 + float(posmod(world_tile, 13))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + 3, roof + 4), Vector2(x + 11, roof + 4),
+			Vector2(x + 7, roof + stalactite_height),
+		]), stone.darkened(0.08))
+	if cadence == 4 or cadence == 13:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + 3, floor - 4), Vector2(x + 12, floor - 4),
+			Vector2(x + 8, floor - 14),
+		]), stone.lightened(0.12))
+	if cadence == 6:
+		var crystal_color := Color(0.38, 0.82, 0.96) if layer == 0 else Color(0.72, 0.46, 0.96)
+		if Game.biome_at(world_tile) == "volcanic":
+			crystal_color = Color(1.0, 0.33, 0.12)
+		draw_circle(Vector2(x + 8, floor - 18), 6.0, Color(crystal_color, 0.13))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + 5, floor - 7), Vector2(x + 7, floor - 23),
+			Vector2(x + 10, floor - 27), Vector2(x + 12, floor - 7),
+		]), crystal_color)
 
 
 func _draw_biome_detail(world_tile: int, x: float, top: float, biome: String) -> void:

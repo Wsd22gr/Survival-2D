@@ -99,8 +99,12 @@ func _unload_chunk(index: int) -> void:
 func _spawn_entity(index: int, ent: Dictionary) -> void:
 	var origin_x := index * Game.CHUNK_TILES * Game.TILE
 	var tx := int(ent.get("tx", 0))
+	var world_tile := index * Game.CHUNK_TILES + tx
 	var wx := origin_x + tx * Game.TILE + Game.TILE * 0.5
-	var gy := Game.ground_height(index * Game.CHUNK_TILES + tx)
+	var cave_layer := int(ent.get("layer", 0))
+	var gy := Game.ground_height(world_tile)
+	if cave_layer > 0:
+		gy = Game.cave_floor(world_tile, cave_layer - 1)
 	match str(ent.get("kind", "")):
 		"tree":
 			var t: Node2D = TreeScript.new()

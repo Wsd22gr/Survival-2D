@@ -16,14 +16,32 @@ func setup(facing: int, damage: int, attacker_power: int) -> void:
 	monitoring = true
 	var cs := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = Vector2(14, 4)
+	r.size = Vector2(26, 5)
 	cs.shape = r
 	add_child(cs)
-	var vis := ColorRect.new()
-	vis.size = Vector2(14, 4)
-	vis.position = Vector2(-7, -2)
-	vis.color = Color(0.75, 0.55, 0.2)
+	var vis := Node2D.new()
+	vis.scale.x = float(dir)
 	add_child(vis)
+	var shaft := Line2D.new()
+	shaft.points = PackedVector2Array([Vector2(-10, 0), Vector2(7, 0)])
+	shaft.width = 2.2
+	shaft.default_color = Color(0.62, 0.38, 0.19)
+	vis.add_child(shaft)
+	var head := Polygon2D.new()
+	head.polygon = PackedVector2Array([Vector2(12, 0), Vector2(5, -4), Vector2(7, 0), Vector2(5, 4)])
+	head.color = Color(0.78, 0.83, 0.86)
+	vis.add_child(head)
+	for feather_y in [-1.0, 1.0]:
+		var feather := Line2D.new()
+		feather.points = PackedVector2Array([Vector2(-9, 0), Vector2(-13, feather_y * 4.0)])
+		feather.width = 1.5
+		feather.default_color = Color(0.78, 0.24, 0.17)
+		vis.add_child(feather)
+	var glint := Line2D.new()
+	glint.points = PackedVector2Array([Vector2(8, -1), Vector2(11, 0)])
+	glint.width = 1.0
+	glint.default_color = Color(0.98, 0.98, 0.86)
+	vis.add_child(glint)
 	body_entered.connect(_on_body)
 	area_entered.connect(_on_area)
 

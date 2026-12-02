@@ -368,6 +368,24 @@ func ground_height(world_tile_x: int) -> float:
 	return h
 
 
+func cave_center(world_tile_x: int, layer: int) -> float:
+	var base := 680.0 if layer == 0 else 1030.0
+	var frequency := 0.023 if layer == 0 else 0.018
+	return base + _hnoise(world_tile_x, frequency, seed_value + 701 + layer * 137) * 28.0
+
+
+func cave_roof(world_tile_x: int, layer: int) -> float:
+	return cave_center(world_tile_x, layer) - 52.0
+
+
+func cave_floor(world_tile_x: int, layer: int) -> float:
+	return cave_center(world_tile_x, layer) + 52.0
+
+
+func cave_entrance_at(world_tile_x: int) -> bool:
+	return posmod(world_tile_x - posmod(seed_value, 112), 112) < 2
+
+
 func _hnoise(x: int, freq: float, s: int) -> float:
 	return sin(float(x) * freq + float(s % 1000) * 0.01) * 0.55 + sin(float(x) * freq * 2.17 + 1.7) * 0.28 + sin(float(x) * freq * 5.3 + 4.2) * 0.17
 
@@ -416,6 +434,23 @@ func ensure_chunk_state(index: int) -> Dictionary:
 			"alive": true,
 			"etype": _pick_mob(rng, dist, mob_tile),
 		})
+	for cave_layer in range(2):
+		if rng.randf() < 0.52:
+			var cave_tile := world_start + rng.randi_range(4, CHUNK_TILES - 5)
+			entities.append({
+				"kind": "mob",
+				"tx": cave_tile - world_start,
+				"alive": true,
+				"etype": _pick_mob(rng, dist, cave_tile),
+				"layer": cave_layer + 1,
+			})
+		if rng.randf() < 0.16:
+			entities.append({
+				"kind": "chest",
+				"tx": rng.randi_range(4, CHUNK_TILES - 5),
+				"opened": false,
+				"layer": cave_layer + 1,
+			})
 	if rng.randf() < 0.45:
 		entities.append({"kind": "tree", "tx": rng.randi_range(2, CHUNK_TILES - 3)})
 	if index != 0 and posmod(index, 12) == 0:
@@ -449,10 +484,7 @@ func tick_needs(delta: float) -> void:
 	hunger = maxf(0.0, hunger - delta * 0.28)
 	thirst = maxf(0.0, thirst - delta * 0.36)
 	if hunger <= 0.0 or thirst <= 0.0:
-		hp -= delta * 4.0
-		if hp <= 0.0:
-			hp = 0.0
-			player_died.emit()
+		take_damage(delta * 4.0)
 	stats_changed.emit()
 
 
