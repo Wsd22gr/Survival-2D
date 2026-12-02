@@ -1,0 +1,100 @@
+extends SceneTree
+
+var failures := 0
+var game: Variant
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	game = load("res://scripts/Game.gd").new()
+	root.add_child(game)
+	var original_inventory: Array = game.inventory.duplicate(true)
+	var original_weapon: String = game.equipped_weapon
+	var original_selected_hotbar: int = game.selected_hotbar
+	var original_hp: float = game.hp
+	var original_hunger: float = game.hunger
+	var original_thirst: float = game.thirst
+
+	game._reset_inventory()
+	game.inventory[0] = {"id": "wood_sword", "count": 1}
+	game.inventory[1] = {"id": "meat", "count": 3}
+	game.equipped_weapon = "wood_sword"
+	game.selected_hotbar = 0
+	var damage_before: int = game.player_damage()
+	_check(game.has_method("select_item_at"), "Powinna istnieć akcja wyboru przedmiotu bez jego użycia.")
+	if game.has_method("select_item_at"):
+		game.select_item_at(1)
+		_check(game.selected_hotbar == 1, "Kliknięcie mięsa powinno wybrać jego slot.")
+		_check(game.count_item("meat") == 3, "Samo wybranie mięsa nie może go zużyć.")
+		_check(game.equipped_weapon == "wood_sword", "Wybranie mięsa nie może zmienić wyposażonych statystyk broni.")
+		_check(game.player_damage() == damage_before, "Wybranie mięsa nie może zmienić obrażeń broni.")
+		game.use_selected()
+		_check(game.count_item("meat") == 2, "Q powinno zużyć dokładnie jedną sztukę wybranego mięsa.")
+	game.inventory[12] = {"id": "water", "count": 1}
+	game.select_item_at(12)
+	_check(game.selected_hotbar == 12, "Przedmiot poza hotbarem powinien być możliwy do wybrania.")
+
+	game.hunger = 100.0
+	game.thirst = 100.0
+	var hunger_before: float = game.hunger
+	var thirst_before: float = game.thirst
+	game.tick_needs(10.0)
+	_check(is_equal_approx(game.hunger, hunger_before - 2.8), "Głód powinien spadać wolniej.")
+	_check(is_equal_approx(game.thirst, thirst_before - 3.6), "Pragnienie powinno spadać wolniej.")
+	game.seed_value = 41
+	_check(game.biome_at(500) == "cherry_samurai", "Przed startem walk z bossami powinien być dostępny biom sakury.")
+	_check(game.biome_colors("cherry_samurai").has("foliage"), "Biom sakury powinien definiować kolor kwitnących drzew.")
+	_check(game.FIRST_BOSS_TILES < 12000 and game.NEXT_BOSS_EVERY < 10000, "Bossy powinny pojawiać się częściej niż wcześniej.")
+	_check(game.boss_tile_for_distance(4000) == 4000, "Drugi boss powinien pojawić się po kolejnym stałym dystansie.")
+	_check(game.next_boss_tiles(1800) == 2200, "HUD powinien poprawnie pokazywać dystans do kolejnego bossa.")
+	var samurai_rng := RandomNumberGenerator.new()
+	samurai_rng.seed = 7
+	var found_samurai := false
+	for _attempt in 100:
+		if game._pick_mob(samurai_rng, 500, 500) == "samurai":
+			found_samurai = true
+			break
+	_check(found_samurai, "W biomie sakury powinny pojawiać się samuraje.")
+	var boss: Variant = load("res://scripts/Enemy.gd").new()
+	boss.setup("boss", 56, {}, true)
+	_check(boss.bar_bg.size.x >= 96, "Boss powinien mieć większy pasek zdrowia.")
+	_check(boss.vis.get_child_count() >= 14, "Boss powinien zbudować zbroję, hełm i katanę.")
+	boss.free()
+
+	game._reset_inventory()
+	game.inventory[0] = {"id": "wood", "count": 6}
+	for i in range(1, game.INV_SIZE):
+		game.inventory[i] = {"id": "filler_%d" % i, "count": 1}
+	var recipe: Dictionary = game.RECIPES[0]
+	_check(not game.can_craft(recipe), "Crafting powinien być zablokowany bez miejsca na wynik.")
+	_check(not game.craft(recipe), "Crafting przy pełnym plecaku nie powinien się udać.")
+	_check(game.count_item("wood") == 6, "Nieudany crafting nie może zużyć składników.")
+	_check(game.count_item("wood_sword") == 0, "Nieudany crafting nie może dodać przedmiotu.")
+
+	game._reset_inventory()
+	game.inventory[0] = {"id": "wood", "count": 5}
+	_check(game.craft(recipe), "Crafting powinien działać, gdy jest miejsce na wynik.")
+	_check(game.count_item("wood") == 0, "Udany crafting powinien zużyć wymagane drewno.")
+	_check(game.count_item("wood_sword") == 1, "Udany crafting powinien dodać jeden miecz.")
+
+	game.inventory = original_inventory
+	game.equipped_weapon = original_weapon
+	game.selected_hotbar = original_selected_hotbar
+	game.hp = original_hp
+	game.hunger = original_hunger
+	game.thirst = original_thirst
+	if failures > 0:
+		quit(1)
+	else:
+		print("Inventory tests passed.")
+		quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error(message)
