@@ -2,6 +2,7 @@ extends Node
 
 const TILE := 16
 const CHUNK_TILES := 32
+const WORLD_DEPTH := 1400.0
 const INV_SIZE := 24
 const HOTBAR := 8
 const FIRST_BOSS_TILES := 1800
@@ -413,19 +414,23 @@ func next_boss_tiles(player_tiles: int) -> int:
 func ensure_chunk_state(index: int) -> Dictionary:
 	var key := str(index)
 	if chunk_states.has(key):
-		return chunk_states[key]
+		var saved_state: Dictionary = chunk_states[key]
+		_ensure_chunk_checkpoints(index, saved_state)
+		return saved_state
 	if chunk_states.has(index):
-		return chunk_states[index]
+		var legacy_state: Dictionary = chunk_states[index]
+		_ensure_chunk_checkpoints(index, legacy_state)
+		return legacy_state
 	var rng := rng_for_chunk(index)
 	var entities: Array = []
 	var dist := absi(index * CHUNK_TILES)
 	var world_start := index * CHUNK_TILES
 	var danger := 1.0 + dist / 1800.0
-	if rng.randf() < 0.28:
+	if rng.randf() < 0.42:
 		entities.append({"kind": "chest", "tx": rng.randi_range(4, CHUNK_TILES - 5), "opened": false})
-	if rng.randf() < 0.22:
+	if rng.randf() < 0.28:
 		entities.append({"kind": "trap", "tx": rng.randi_range(3, CHUNK_TILES - 4)})
-	var mob_n := rng.randi_range(0, mini(4, 1 + int(danger)))
+	var mob_n := rng.randi_range(1, mini(5, 2 + int(danger)))
 	for _i in mob_n:
 		var mob_tile := world_start + rng.randi_range(2, CHUNK_TILES - 3)
 		entities.append({
@@ -435,7 +440,7 @@ func ensure_chunk_state(index: int) -> Dictionary:
 			"etype": _pick_mob(rng, dist, mob_tile),
 		})
 	for cave_layer in range(2):
-		if rng.randf() < 0.52:
+		if rng.randf() < 0.72:
 			var cave_tile := world_start + rng.randi_range(4, CHUNK_TILES - 5)
 			entities.append({
 				"kind": "mob",
@@ -444,20 +449,41 @@ func ensure_chunk_state(index: int) -> Dictionary:
 				"etype": _pick_mob(rng, dist, cave_tile),
 				"layer": cave_layer + 1,
 			})
-		if rng.randf() < 0.16:
+		if rng.randf() < 0.28:
 			entities.append({
 				"kind": "chest",
 				"tx": rng.randi_range(4, CHUNK_TILES - 5),
 				"opened": false,
 				"layer": cave_layer + 1,
 			})
-	if rng.randf() < 0.45:
-		entities.append({"kind": "tree", "tx": rng.randi_range(2, CHUNK_TILES - 3)})
-	if index != 0 and posmod(index, 12) == 0:
-		entities.append({"kind": "checkpoint", "tx": CHUNK_TILES / 2})
+	var tree_count := rng.randi_range(1, 3) if rng.randf() < 0.72 else 0
+	for _tree in tree_count:
+		var tree_tile := rng.randi_range(2, CHUNK_TILES - 3)
+		if not cave_entrance_at(world_start + tree_tile):
+			entities.append({"kind": "tree", "tx": tree_tile})
+	for world_tile in range(world_start, world_start + CHUNK_TILES):
+		if world_tile != 0 and posmod(absi(world_tile), 100) == 0:
+			entities.append({"kind": "checkpoint", "tx": world_tile - world_start})
 	var state := {"entities": entities}
 	chunk_states[key] = state
 	return state
+
+
+func _ensure_chunk_checkpoints(index: int, state: Dictionary) -> void:
+	if not (state.get("entities", []) is Array):
+		state["entities"] = []
+	var entities: Array = state["entities"]
+	var world_start := index * CHUNK_TILES
+	for world_tile in range(world_start, world_start + CHUNK_TILES):
+		if world_tile == 0 or posmod(absi(world_tile), 100) != 0:
+			continue
+		var found := false
+		for entity in entities:
+			if str(entity.get("kind", "")) == "checkpoint" and int(entity.get("tx", -1)) == world_tile - world_start:
+				found = true
+				break
+		if not found:
+			entities.append({"kind": "checkpoint", "tx": world_tile - world_start})
 
 
 func _pick_mob(rng: RandomNumberGenerator, dist: int, world_tile: int) -> String:
@@ -481,8 +507,8 @@ func _pick_mob(rng: RandomNumberGenerator, dist: int, world_tile: int) -> String
 
 
 func tick_needs(delta: float) -> void:
-	hunger = maxf(0.0, hunger - delta * 0.28)
-	thirst = maxf(0.0, thirst - delta * 0.36)
+	hunger = maxf(0.0, hunger - delta * 0.16)
+	thirst = maxf(0.0, thirst - delta * 0.20)
 	if hunger <= 0.0 or thirst <= 0.0:
 		take_damage(delta * 4.0)
 	stats_changed.emit()

@@ -18,27 +18,51 @@ func build(chunk_index: int) -> void:
 
 
 func _build_collision() -> void:
+	var run_start := 0
 	for i in range(Game.CHUNK_TILES):
 		var world_tile := index * Game.CHUNK_TILES + i
-		if Game.cave_entrance_at(world_tile):
+		if not Game.cave_entrance_at(world_tile):
 			continue
-		var x := i * Game.TILE + Game.TILE * 0.5
-		var surface := minf(heights[i], heights[i + 1])
-		_add_solid_segment(x, surface, Game.cave_roof(world_tile, 0))
-		_add_solid_segment(x, Game.cave_floor(world_tile, 0), Game.cave_roof(world_tile, 1))
-		_add_solid_segment(x, Game.cave_floor(world_tile, 1), 1400.0)
+		if run_start < i:
+			_add_terrain_bands(run_start, i)
+		run_start = i + 1
+	if run_start < Game.CHUNK_TILES:
+		_add_terrain_bands(run_start, Game.CHUNK_TILES)
 	_build_ledge()
 
 
-func _add_solid_segment(x: float, top: float, bottom: float) -> void:
-	if bottom <= top:
-		return
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(Game.TILE, bottom - top)
-	shape.shape = rect
-	shape.position = Vector2(x, (top + bottom) * 0.5)
-	add_child(shape)
+func _add_terrain_bands(start_tile: int, end_tile: int) -> void:
+	_add_terrain_band(start_tile, end_tile, 0, 1)
+	_add_terrain_band(start_tile, end_tile, 2, 3)
+	_add_terrain_band(start_tile, end_tile, 4, 5)
+
+
+func _add_terrain_band(start_tile: int, end_tile: int, top_layer: int, bottom_layer: int) -> void:
+	var points := PackedVector2Array()
+	for i in range(start_tile, end_tile + 1):
+		points.append(Vector2(i * Game.TILE, _terrain_boundary(i, top_layer)))
+	for i in range(end_tile, start_tile - 1, -1):
+		points.append(Vector2(i * Game.TILE, _terrain_boundary(i, bottom_layer)))
+	var polygon := CollisionPolygon2D.new()
+	polygon.polygon = points
+	add_child(polygon)
+
+
+func _terrain_boundary(tile_boundary: int, layer: int) -> float:
+	var world_tile := index * Game.CHUNK_TILES + tile_boundary
+	match layer:
+		0:
+			return heights[tile_boundary]
+		1:
+			return Game.cave_roof(world_tile, 0)
+		2:
+			return Game.cave_floor(world_tile, 0)
+		3:
+			return Game.cave_roof(world_tile, 1)
+		4:
+			return Game.cave_floor(world_tile, 1)
+		_:
+			return Game.WORLD_DEPTH
 
 
 func _ledge_data() -> Array[Dictionary]:
@@ -173,7 +197,7 @@ func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> 
 
 
 func _draw_biome_detail(world_tile: int, x: float, top: float, biome: String) -> void:
-	var cadence := posmod(world_tile + Game.seed_value, 37)
+	var cadence := posmod(world_tile + Game.seed_value, 29)
 	match biome:
 		"cherry_samurai":
 			var blossom: Color = Game.biome_colors(biome).foliage

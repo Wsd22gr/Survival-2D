@@ -16,9 +16,10 @@ Zapis gry jest przechowywany lokalnie w `user://survival_save.json`. Postać, ek
 | --- | --- |
 | **A / D** lub **← / →** | Ruch |
 | **Spacja** | Skok |
+| **W / S** lub **↑ / ↓** | Wspinaj się w górę lub w dół po drabinie |
 | **J** lub **lewy przycisk myszy** | Atak wręcz; wyposażony łuk wystrzeliwuje strzałę |
 | **F** | Strzał z wyposażonego łuku |
-| **E** | Otwórz skrzynię lub zapisz punkt kontrolny przy ognisku |
+| **E** | Otwórz skrzynię, zapisz punkt kontrolny lub wejdź na drabinę |
 | **1–8** | Wybierz przedmiot na pasku szybkiego dostępu |
 | **Q** | Użyj wybranego jedzenia/mikstury albo załóż broń/zbroję |
 | **I** | Ekwipunek |
@@ -33,8 +34,9 @@ Kliknięcie przedmiotu w ekwipunku wybiera go; nie zużywa go. Przepisy rzemieś
 - Biomy mają własne kolory nieba, ziemi i roślinności: łąki, las, pustynia, bagna, śnieżne pustkowia, kraina sakury i obszary wulkaniczne. Biom wpływa także na napotykane stworzenia.
 - Skrzynie, pułapki, drzewa, potwory i ogniska są rozmieszczane proceduralnie. Pułapki zadają obrażenia przy kontakcie; ogniska zapisują punkt odrodzenia.
 - Drzewa zmieniają wygląd zależnie od klimatu: rosną tu m.in. kwitnące drzewa sakury, ośnieżone sosny, bagienne konary i kaktusy. Drzewa i część stworzeń mają delikatną animację.
-- Głód i pragnienie stopniowo spadają. Gdy jedno z nich osiągnie zero, postać traci zdrowie. Jedzenie, woda i mikstury uzupełniają odpowiednie potrzeby lub leczą.
-- Po utracie całego zdrowia postać wraca do ostatniego zapisanego ogniska (na początku gry — do punktu startowego). Odrodzenie przywraca część zdrowia i minimum jedzenia oraz wody.
+- Głód i pragnienie spadają wolniej niż wcześniej. Gdy jedno z nich osiągnie zero, postać traci zdrowie. Jedzenie, woda i mikstury uzupełniają odpowiednie potrzeby lub leczą.
+- Ogniska-punkty kontrolne generują się co 100 kratek. Naciśnij przy nich **E**, aby ustawić miejsce odrodzenia; po utracie całego zdrowia postać wraca do ostatniego zapisanego ogniska. Odrodzenie przywraca część zdrowia i minimum jedzenia oraz wody.
+- Wejścia do jaskiń są oznaczone światłem przy powierzchni. Naciśnij **E** przy drabinie, a następnie używaj **W/S** lub **↑/↓**, by przejść między powierzchnią a dwoma piętrami tuneli.
 - Poziomy zdobywa się za pokonywanie potworów. Poziom zwiększa moc i maksymalne zdrowie; broń i zbroja również wpływają na moc, obrażenia lub obronę.
 - Boss pojawia się po przekroczeniu 1800 kratek od początku, a następne spotkania są rozmieszczone dalej w odstępach 2200 kratek. Zwycięstwo nie kończy gry.
 

@@ -10,6 +10,7 @@ const TreeScript := preload("res://scripts/TreeProp.gd")
 const LootScript := preload("res://scripts/Loot.gd")
 const CheckpointScript := preload("res://scripts/Checkpoint.gd")
 const BuildBlockScript := preload("res://scripts/BuildBlock.gd")
+const LadderScript := preload("res://scripts/Ladder.gd")
 
 @onready var chunks_root: Node2D = $Chunks
 @onready var entities_root: Node2D = $Entities
@@ -68,6 +69,7 @@ func _load_chunk(index: int) -> void:
 	chunks_root.add_child(chunk)
 	chunk.build(index)
 	loaded_chunks[index] = chunk
+	_spawn_cave_ladders(index)
 	for ent in state.entities:
 		_spawn_entity(index, ent)
 	for structure_key in Game.structures.keys():
@@ -139,6 +141,22 @@ func _spawn_entity(index: int, ent: Dictionary) -> void:
 			e.set_meta("chunk", index)
 			e.died.connect(_on_mob_died)
 			entities_root.add_child(e)
+
+
+func _spawn_cave_ladders(index: int) -> void:
+	var world_start := index * Game.CHUNK_TILES
+	for local_tile in range(Game.CHUNK_TILES):
+		var world_tile := world_start + local_tile
+		if not Game.cave_entrance_at(world_tile) or Game.cave_entrance_at(world_tile - 1):
+			continue
+		var ladder: Area2D = LadderScript.new()
+		ladder.setup(world_tile)
+		ladder.position = Vector2(
+			(world_tile + 1) * Game.TILE,
+			(ladder.top_y + ladder.bottom_y) * 0.5
+		)
+		ladder.set_meta("chunk", index)
+		entities_root.add_child(ladder)
 
 
 func _check_bosses() -> void:

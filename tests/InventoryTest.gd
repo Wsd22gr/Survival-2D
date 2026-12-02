@@ -44,8 +44,8 @@ func _run_tests() -> void:
 	var hunger_before: float = game.hunger
 	var thirst_before: float = game.thirst
 	game.tick_needs(10.0)
-	_check(is_equal_approx(game.hunger, hunger_before - 2.8), "Głód powinien spadać wolniej.")
-	_check(is_equal_approx(game.thirst, thirst_before - 3.6), "Pragnienie powinno spadać wolniej.")
+	_check(is_equal_approx(game.hunger, hunger_before - 1.6), "Głód powinien spadać wolniej.")
+	_check(is_equal_approx(game.thirst, thirst_before - 2.0), "Pragnienie powinno spadać wolniej.")
 	game.seed_value = 41
 	_check(game.biome_at(500) == "cherry_samurai", "Przed startem walk z bossami powinien być dostępny biom sakury.")
 	_check(game.biome_colors("cherry_samurai").has("foliage"), "Biom sakury powinien definiować kolor kwitnących drzew.")
@@ -75,13 +75,26 @@ func _run_tests() -> void:
 		var volcanic_rng := RandomNumberGenerator.new()
 		volcanic_rng.seed = 9
 		_check(["scorpion", "wraith", "brute"].has(game._pick_mob(volcanic_rng, 1200, volcanic_tile)), "Biom wulkaniczny powinien mieć charakterystyczne potwory.")
-	var checkpoint_state: Dictionary = game.ensure_chunk_state(12)
+	var checkpoint_state: Dictionary = game.ensure_chunk_state(3)
 	var has_checkpoint := false
 	for entity in checkpoint_state.entities:
-		if str(entity.get("kind", "")) == "checkpoint":
+		if str(entity.get("kind", "")) == "checkpoint" and int(entity.get("tx", -1)) + 3 * game.CHUNK_TILES == 100:
 			has_checkpoint = true
 			break
-	_check(has_checkpoint, "Wygenerowany świat powinien zawierać ogniska-punkty kontrolne.")
+	_check(has_checkpoint, "Punkt kontrolny powinien pojawiać się dokładnie co 100 kratek.")
+	game.chunk_states["6"] = {"entities": []}
+	var migrated_state: Dictionary = game.ensure_chunk_state(6)
+	var migrated_checkpoint := false
+	for entity in migrated_state.entities:
+		if str(entity.get("kind", "")) == "checkpoint" and int(entity.get("tx", -1)) + 6 * game.CHUNK_TILES == 200:
+			migrated_checkpoint = true
+			break
+	_check(migrated_checkpoint, "Starszy zapis świata powinien otrzymać brakujący punkt kontrolny.")
+	var surface_mobs := 0
+	for entity in checkpoint_state.entities:
+		if str(entity.get("kind", "")) == "mob" and int(entity.get("layer", 0)) == 0:
+			surface_mobs += 1
+	_check(surface_mobs >= 1, "Każdy wygenerowany fragment powinien mieć co najmniej jednego potwora na powierzchni.")
 	_check(game.cave_floor(400, 0) > game.cave_roof(400, 0), "Tunele powinny mieć przechodnią przestrzeń między stropem a podłogą.")
 	var entrance_found := false
 	for tile in range(0, 112):
@@ -101,8 +114,16 @@ func _run_tests() -> void:
 	var chunk: Variant = load("res://scripts/Chunk.gd").new()
 	chunk.build(1)
 	_check(chunk._ledge_data().size() == 4, "Fragment świata powinien mieć półki na powierzchni i w obu poziomach jaskiń.")
-	_check(chunk.get_child_count() >= 80, "Tunele powinny mieć kolizje ścian i podłóg, a nie być tylko dekoracją.")
+	var terrain_bands := 0
+	for child in chunk.get_children():
+		if child is CollisionPolygon2D:
+			terrain_bands += 1
+	_check(terrain_bands >= 3, "Teren powinien używać gładkich kolizji z wyciętymi przejściami do tuneli.")
 	chunk.free()
+	var ladder: Variant = load("res://scripts/Ladder.gd").new()
+	ladder.setup(41)
+	_check(ladder.bottom_y > ladder.top_y and ladder.get_child_count() > 20, "Drabina powinna łączyć powierzchnię z dolnym tunelem i mieć widoczne szczeble.")
+	ladder.free()
 	var builder_ids := []
 	for recipe_data in game.RECIPES:
 		builder_ids.append(str(recipe_data.id))

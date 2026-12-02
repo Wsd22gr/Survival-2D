@@ -3,6 +3,7 @@ extends CharacterBody2D
 const SPEED := 210.0
 const JUMP := -430.0
 const GRAVITY := 980.0
+const CLIMB_SPEED := 175.0
 const ArrowScript := preload("res://scripts/Arrow.gd")
 
 var facing := 1
@@ -24,6 +25,10 @@ var held_item_detail: Polygon2D
 var left_leg: Node2D
 var right_leg: Node2D
 var walk_time := 0.0
+var coyote_time := 0.0
+var jump_buffer := 0.0
+var climbing := false
+var climb_ladder: CaveLadder
 
 @onready var vis: Node2D = $Visual
 @onready var cam: Camera2D = $Camera2D
@@ -38,7 +43,8 @@ func _ready() -> void:
 	Game.stats_changed.connect(_refresh_equipment_visual)
 	Game.inventory_changed.connect(_refresh_equipment_visual)
 	_refresh_equipment_visual()
-	floor_snap_length = 8
+	floor_snap_length = 20
+	floor_max_angle = deg_to_rad(55.0)
 
 
 func _build_visual() -> void:
@@ -212,21 +218,63 @@ func _make_leg(leg_name: String, x: float) -> Node2D:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y += GRAVITY * delta
 	var dir := Input.get_axis("move_left", "move_right")
-	if dir != 0.0:
-		facing = 1 if dir > 0.0 else -1
-		velocity.x = dir * SPEED
-		vis.scale.x = float(facing)
-	else:
-		velocity.x = move_toward(velocity.x, 0.0, SPEED * 6.0 * delta)
-	if Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = JUMP
-	move_and_slide()
+	var jump_pressed := Input.is_action_just_pressed("jump")
+	var moved_on_ladder := false
+	if climbing:
+		if not is_instance_valid(climb_ladder):
+			climbing = false
+		elif jump_pressed:
+			climbing = false
+			climb_ladder = null
+			velocity = Vector2(dir * SPEED, JUMP)
+		elif dir != 0.0:
+			climbing = false
+			climb_ladder = null
+			velocity = Vector2(dir * SPEED, 0.0)
+		else:
+			var climb_dir := Input.get_axis("climb_up", "climb_down")
+			velocity = Vector2(0.0, climb_dir * CLIMB_SPEED)
+			move_and_slide()
+			moved_on_ladder = true
+			if global_position.y <= climb_ladder.top_y:
+				climb_ladder.exit_to_surface(self)
+				climb_ladder = null
+				climbing = false
+				velocity = Vector2.ZERO
+			elif global_position.y >= climb_ladder.bottom_y:
+				global_position.y = climb_ladder.bottom_y
+				climb_ladder = null
+				climbing = false
+				velocity = Vector2.ZERO
+	if not moved_on_ladder:
+		if is_on_floor():
+			coyote_time = 0.13
+		else:
+			coyote_time = maxf(0.0, coyote_time - delta)
+		if jump_pressed:
+			jump_buffer = 0.13
+		else:
+			jump_buffer = maxf(0.0, jump_buffer - delta)
+		if not is_on_floor():
+			velocity.y += GRAVITY * delta
+		if jump_buffer > 0.0 and coyote_time > 0.0:
+			velocity.y = JUMP
+			jump_buffer = 0.0
+			coyote_time = 0.0
+		if dir != 0.0:
+			facing = 1 if dir > 0.0 else -1
+			velocity.x = dir * SPEED
+			vis.scale.x = float(facing)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, SPEED * 6.0 * delta)
+		move_and_slide()
 	walk_time += delta * absf(velocity.x) * 0.045
 	var body := vis.get_node_or_null("Body") as ColorRect
-	if absf(velocity.x) > 5.0 and is_on_floor():
+	if climbing:
+		left_leg.rotation = sin(Time.get_ticks_msec() * 0.012) * 0.28
+		right_leg.rotation = -left_leg.rotation
+	elif absf(velocity.x) > 5.0 and is_on_floor():
 		if body:
 			body.position.y = -22.0 + absf(sin(walk_time)) * 1.5
 		left_leg.rotation = sin(walk_time) * 0.42
@@ -364,6 +412,12 @@ func _try_interact() -> void:
 		if n.get_parent() and n.get_parent().has_method("interact"):
 			n.get_parent().interact()
 			return
+
+
+func start_climbing(ladder: CaveLadder) -> void:
+	climb_ladder = ladder
+	climbing = true
+	velocity = Vector2.ZERO
 
 
 func _on_hurt_area(area: Area2D) -> void:
