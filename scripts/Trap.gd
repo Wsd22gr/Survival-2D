@@ -5,6 +5,7 @@ var chunk_index := 0
 var ent_ref: Dictionary = {}
 var damage := 16.0
 var cd := 0.0
+var spikes: Node2D
 
 
 func setup(cindex: int, ent: Dictionary) -> void:
@@ -20,11 +21,16 @@ func setup(cindex: int, ent: Dictionary) -> void:
 	cs.shape = r
 	cs.position = Vector2(0, -5)
 	add_child(cs)
-	var spikes := ColorRect.new()
-	spikes.size = Vector2(24, 10)
-	spikes.position = Vector2(-12, -10)
-	spikes.color = Color(0.55, 0.55, 0.6)
+	spikes = Node2D.new()
+	spikes.position.y = -7
 	add_child(spikes)
+	for i in range(4):
+		var spike := Polygon2D.new()
+		var x := -10.0 + i * 7.0
+		spike.polygon = PackedVector2Array([Vector2(x, 0), Vector2(x + 5, 0), Vector2(x + 2.5, -9)])
+		spike.color = Color(0.63, 0.68, 0.72)
+		spikes.add_child(spike)
+	body_entered.connect(_on_body)
 
 
 func _process(delta: float) -> void:
@@ -38,6 +44,9 @@ func _on_body(body: Node) -> void:
 		cd = 0.8
 		Game.take_damage(damage)
 		Game.log_message.emit("Pułapka!")
+		var tween := create_tween()
+		tween.tween_property(spikes, "position:y", -2.0, 0.06)
+		tween.tween_property(spikes, "position:y", -7.0, 0.18)
 
 
 func persist() -> void:

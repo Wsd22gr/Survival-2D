@@ -8,6 +8,8 @@ const ChestScript := preload("res://scripts/Chest.gd")
 const TrapScript := preload("res://scripts/Trap.gd")
 const TreeScript := preload("res://scripts/TreeProp.gd")
 const LootScript := preload("res://scripts/Loot.gd")
+const CheckpointScript := preload("res://scripts/Checkpoint.gd")
+const BuildBlockScript := preload("res://scripts/BuildBlock.gd")
 
 @onready var chunks_root: Node2D = $Chunks
 @onready var entities_root: Node2D = $Entities
@@ -68,6 +70,14 @@ func _load_chunk(index: int) -> void:
 	loaded_chunks[index] = chunk
 	for ent in state.entities:
 		_spawn_entity(index, ent)
+	for structure_key in Game.structures.keys():
+		var coords := str(structure_key).split(":")
+		if coords.size() != 2:
+			continue
+		var tx := int(coords[0])
+		var ty := int(coords[1])
+		if int(floor(float(tx) / Game.CHUNK_TILES)) == index:
+			_spawn_structure(tx, ty, str(Game.structures[structure_key]), index)
 
 
 func _unload_chunk(index: int) -> void:
@@ -97,6 +107,11 @@ func _spawn_entity(index: int, ent: Dictionary) -> void:
 			t.position = Vector2(wx, gy)
 			t.set_meta("chunk", index)
 			entities_root.add_child(t)
+		"checkpoint":
+			var checkpoint: Area2D = CheckpointScript.new()
+			checkpoint.position = Vector2(wx, gy)
+			checkpoint.set_meta("chunk", index)
+			entities_root.add_child(checkpoint)
 		"chest":
 			if bool(ent.get("opened", false)):
 				return
@@ -182,11 +197,12 @@ func _fmt_drops(drops: Array) -> String:
 
 
 func _on_death() -> void:
-	player.global_position = Vector2(40, Game.ground_height(0) - 48)
+	player.global_position = Vector2(Game.checkpoint_x, Game.checkpoint_y)
+	player.velocity = Vector2.ZERO
 	Game.hp = Game.max_hp * 0.5
 	Game.hunger = maxf(Game.hunger, 35.0)
 	Game.thirst = maxf(Game.thirst, 35.0)
-	Game.log_message.emit("Omdlenie... budzisz się przy starcie.")
+	Game.log_message.emit("Omdlenie... budzisz się przy ostatnim punkcie kontrolnym.")
 	Game.stats_changed.emit()
 
 
@@ -195,3 +211,32 @@ func spawn_loot(world_pos: Vector2, item_id: String, count: int) -> void:
 	l.setup(item_id, count)
 	l.global_position = world_pos
 	entities_root.add_child(l)
+
+
+func place_block(tile_x: int, tile_y: int, item_id: String) -> bool:
+	var player_position := player.global_position
+	var block_position := Vector2(tile_x * Game.TILE + Game.TILE * 0.5, tile_y * Game.TILE + Game.TILE * 0.5)
+	if absf(player_position.x - block_position.x) < 24.0 and absf(player_position.y - block_position.y) < 40.0:
+		Game.log_message.emit("Nie możesz budować wewnątrz swojej postaci.")
+		return false
+	var key := "%d:%d" % [tile_x, tile_y]
+	if Game.structures.has(key):
+		Game.log_message.emit("To miejsce jest już zajęte.")
+		return false
+	if not Game.remove_item(item_id, 1):
+		Game.log_message.emit("Brak materiału do budowy.")
+		return false
+	var chunk_index := int(floor(float(tile_x) / Game.CHUNK_TILES))
+	Game.structures[key] = item_id
+	_spawn_structure(tile_x, tile_y, item_id, chunk_index)
+	Game.log_message.emit("Postawiono: %s" % Game.item_def(item_id).name)
+	Game.save_game(player.global_position.x, player.global_position.y)
+	return true
+
+
+func _spawn_structure(tile_x: int, tile_y: int, item_id: String, chunk_index: int) -> void:
+	var block: StaticBody2D = BuildBlockScript.new()
+	block.setup(item_id)
+	block.position = Vector2(tile_x * Game.TILE + Game.TILE * 0.5, tile_y * Game.TILE + Game.TILE * 0.5)
+	block.set_meta("chunk", chunk_index)
+	entities_root.add_child(block)

@@ -3,6 +3,7 @@ class_name Chest
 
 var chunk_index := 0
 var ent_ref: Dictionary = {}
+var lid_root: Node2D
 
 
 func setup(cindex: int, ent: Dictionary) -> void:
@@ -21,22 +22,41 @@ func setup(cindex: int, ent: Dictionary) -> void:
 	box.position = Vector2(-11, -16)
 	box.color = Color(0.55, 0.32, 0.1)
 	add_child(box)
+	var trim := ColorRect.new()
+	trim.size = Vector2(22, 2)
+	trim.position = Vector2(-11, -13)
+	trim.color = Color(0.82, 0.56, 0.2)
+	add_child(trim)
+	lid_root = Node2D.new()
+	lid_root.position = Vector2(0, -17)
+	add_child(lid_root)
 	var lid := ColorRect.new()
-	lid.size = Vector2(22, 5)
-	lid.position = Vector2(-11, -21)
+	lid.size = Vector2(22, 6)
+	lid.position = Vector2(-11, -4)
 	lid.color = Color(0.7, 0.45, 0.12)
-	add_child(lid)
+	lid_root.add_child(lid)
 	var lock := ColorRect.new()
 	lock.size = Vector2(4, 4)
-	lock.position = Vector2(-2, -10)
+	lock.position = Vector2(-2, -2)
 	lock.color = Color(0.9, 0.75, 0.2)
-	add_child(lock)
+	lid_root.add_child(lock)
+	for side in [-1, 1]:
+		var rivet := ColorRect.new()
+		rivet.size = Vector2(2, 2)
+		rivet.position = Vector2(side * 7 - 1, -8)
+		rivet.color = Color(0.35, 0.21, 0.09)
+		add_child(rivet)
 
 
 func interact() -> void:
 	if bool(ent_ref.get("opened", false)):
 		return
 	ent_ref.opened = true
+	var tween := create_tween()
+	tween.tween_property(lid_root, "rotation", -0.75, 0.18)
+	await tween.finished
+	if not is_inside_tree():
+		return
 	var rng := Game.rng_for_chunk(chunk_index)
 	rng.randf()
 	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "bow"]

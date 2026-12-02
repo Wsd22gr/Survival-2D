@@ -25,6 +25,8 @@ const ITEMS := {
 	"iron_armor": {"name": "Żelazna zbroja", "type": "armor", "power": 18, "defense": 12, "color": Color(0.65, 0.67, 0.75)},
 	"steel_armor": {"name": "Stalowa zbroja", "type": "armor", "power": 30, "defense": 20, "color": Color(0.4, 0.45, 0.58)},
 	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "color": Color(0.95, 0.35, 0.15)},
+	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
+	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
 }
 
 const RECIPES := [
@@ -37,6 +39,8 @@ const RECIPES := [
 	{"id": "iron_armor", "need": {"leather": 4, "iron": 6}},
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
+	{"id": "wood_block", "need": {"wood": 2}},
+	{"id": "stone_block", "need": {"stone": 2}},
 ]
 
 signal stats_changed
@@ -58,9 +62,12 @@ var xp: int = 0
 var level: int = 1
 var player_x: float = 0.0
 var player_y: float = 0.0
+var checkpoint_x: float = 40.0
+var checkpoint_y: float = 200.0
 
 var chunk_states: Dictionary = {}
 var spawned_bosses: Dictionary = {}
+var structures: Dictionary = {}
 var ui_inventory_open := false
 var ui_craft_open := false
 var ui_pause := false
@@ -71,6 +78,7 @@ func _ready() -> void:
 	_reset_inventory()
 	if not load_game():
 		seed_value = randi()
+		checkpoint_y = ground_height(0) - 48.0
 		add_item("wood_sword", 1)
 		add_item("meat", 3)
 		add_item("water", 3)
@@ -212,12 +220,13 @@ func heal(amount: float) -> void:
 
 
 func take_damage(amount: float) -> void:
+	if hp <= 0.0:
+		return
 	var def := player_defense()
 	var dmg := maxf(1.0, amount - def * 0.35)
-	hp -= dmg
+	hp = maxf(0.0, hp - dmg)
 	stats_changed.emit()
 	if hp <= 0.0:
-		hp = 0.0
 		player_died.emit()
 
 
@@ -268,6 +277,8 @@ func biome_at(world_tile_x: int) -> String:
 	var distance := absi(world_tile_x)
 	if distance >= 384 and distance < 896:
 		return "cherry_samurai"
+	if distance >= 1100 and distance < 1450 and _hnoise(world_tile_x, 0.014, seed_value + 73) < -0.45:
+		return "volcanic"
 	var n := _hnoise(world_tile_x, 0.0017, seed_value + 17)
 	if n > 0.42:
 		return "desert"
@@ -318,6 +329,13 @@ func biome_colors(biome: String) -> Dictionary:
 				"sky": Color(0.78, 0.61, 0.78),
 				"foliage": Color(0.96, 0.48, 0.68),
 			}
+		"volcanic":
+			return {
+				"grass": Color(0.48, 0.19, 0.12),
+				"dirt": Color(0.28, 0.16, 0.15),
+				"stone": Color(0.20, 0.20, 0.24),
+				"sky": Color(0.38, 0.27, 0.34),
+			}
 		_:
 			return {
 				"grass": Color(0.32, 0.68, 0.24),
@@ -343,6 +361,8 @@ func ground_height(world_tile_x: int) -> float:
 			h = 350.0 + n1 * 70.0 + n2 * 40.0
 		"cherry_samurai":
 			h = 352.0 + n1 * 48.0 + n2 * 26.0 + n3 * 8.0
+		"volcanic":
+			h = 370.0 + n1 * 54.0 + n2 * 34.0
 		"plains":
 			h = 380.0 + n1 * 36.0 + n2 * 16.0
 	return h
@@ -398,6 +418,8 @@ func ensure_chunk_state(index: int) -> Dictionary:
 		})
 	if rng.randf() < 0.45:
 		entities.append({"kind": "tree", "tx": rng.randi_range(2, CHUNK_TILES - 3)})
+	if index != 0 and posmod(index, 12) == 0:
+		entities.append({"kind": "checkpoint", "tx": CHUNK_TILES / 2})
 	var state := {"entities": entities}
 	chunk_states[key] = state
 	return state
@@ -406,8 +428,18 @@ func ensure_chunk_state(index: int) -> Dictionary:
 func _pick_mob(rng: RandomNumberGenerator, dist: int, world_tile: int) -> String:
 	if biome_at(world_tile) == "cherry_samurai" and rng.randf() < 0.65:
 		return "samurai"
+	if biome_at(world_tile) == "volcanic":
+		return ["scorpion", "wraith", "brute"][rng.randi_range(0, 2)]
+	if biome_at(world_tile) == "desert" and rng.randf() < 0.4:
+		return "scorpion"
+	if biome_at(world_tile) == "snow" and rng.randf() < 0.35:
+		return "wraith"
+	if biome_at(world_tile) == "forest" and rng.randf() < 0.35:
+		return "boar"
+	if rng.randf() < 0.12:
+		return "bat"
 	if dist > 8000:
-		return ["skeleton", "wolf", "goblin", "brute"][rng.randi_range(0, 3)]
+		return ["skeleton", "wolf", "goblin", "brute", "wraith"][rng.randi_range(0, 4)]
 	if dist > 3000:
 		return ["goblin", "wolf", "slime"][rng.randi_range(0, 2)]
 	return ["slime", "goblin"][rng.randi_range(0, 1)]
@@ -443,6 +475,9 @@ func save_game(px: float, py: float) -> void:
 		"inventory": inventory,
 		"chunks": chunk_states,
 		"bosses": spawned_bosses,
+		"checkpoint_x": checkpoint_x,
+		"checkpoint_y": checkpoint_y,
+		"structures": structures,
 	}
 	var f := FileAccess.open("user://survival_save.json", FileAccess.WRITE)
 	if f:
@@ -477,6 +512,9 @@ func load_game() -> bool:
 			inventory[i] = inv[i]
 	chunk_states = parsed.get("chunks", {})
 	spawned_bosses = parsed.get("bosses", {})
+	checkpoint_x = float(parsed.get("checkpoint_x", 40.0))
+	checkpoint_y = float(parsed.get("checkpoint_y", ground_height(0) - 48.0))
+	structures = parsed.get("structures", {})
 	inventory_changed.emit()
 	stats_changed.emit()
 	loaded_save = true
@@ -496,11 +534,14 @@ func new_game() -> void:
 	level = 1
 	player_x = 0
 	player_y = 200
+	checkpoint_x = 40
+	checkpoint_y = ground_height(0) - 48.0
 	selected_hotbar = 0
 	equipped_weapon = "wood_sword"
 	equipped_armor = ""
 	chunk_states.clear()
 	spawned_bosses.clear()
+	structures.clear()
 	add_item("wood_sword", 1)
 	add_item("meat", 3)
 	add_item("water", 3)

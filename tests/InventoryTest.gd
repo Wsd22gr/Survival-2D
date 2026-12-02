@@ -2,6 +2,7 @@ extends SceneTree
 
 var failures := 0
 var game: Variant
+var death_count := 0
 
 
 func _initialize() -> void:
@@ -11,6 +12,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	game = load("res://scripts/Game.gd").new()
 	root.add_child(game)
+	game.player_died.connect(_count_death)
 	var original_inventory: Array = game.inventory.duplicate(true)
 	var original_weapon: String = game.equipped_weapon
 	var original_selected_hotbar: int = game.selected_hotbar
@@ -63,6 +65,41 @@ func _run_tests() -> void:
 	_check(boss.bar_bg.size.x >= 96, "Boss powinien mieć większy pasek zdrowia.")
 	_check(boss.vis.get_child_count() >= 14, "Boss powinien zbudować zbroję, hełm i katanę.")
 	boss.free()
+	var volcanic_tile := -1
+	for tile in range(1100, 1450):
+		if game.biome_at(tile) == "volcanic":
+			volcanic_tile = tile
+			break
+	_check(volcanic_tile >= 0, "Świat powinien generować biom wulkaniczny.")
+	if volcanic_tile >= 0:
+		var volcanic_rng := RandomNumberGenerator.new()
+		volcanic_rng.seed = 9
+		_check(["scorpion", "wraith", "brute"].has(game._pick_mob(volcanic_rng, 1200, volcanic_tile)), "Biom wulkaniczny powinien mieć charakterystyczne potwory.")
+	var checkpoint_state: Dictionary = game.ensure_chunk_state(12)
+	var has_checkpoint := false
+	for entity in checkpoint_state.entities:
+		if str(entity.get("kind", "")) == "checkpoint":
+			has_checkpoint = true
+			break
+	_check(has_checkpoint, "Wygenerowany świat powinien zawierać ogniska-punkty kontrolne.")
+	var chunk: Variant = load("res://scripts/Chunk.gd").new()
+	chunk.build(1)
+	_check(chunk._ledge_data().size() == 2, "Fragment świata powinien mieć dwa dostępne piętra platform.")
+	chunk.free()
+	var builder_ids := []
+	for recipe_data in game.RECIPES:
+		builder_ids.append(str(recipe_data.id))
+	_check(builder_ids.has("wood_block") and builder_ids.has("stone_block"), "Rzemiosło powinno udostępniać oba materiały budowlane.")
+	for kind in ["bat", "boar", "scorpion", "wraith"]:
+		var creature: Variant = load("res://scripts/Enemy.gd").new()
+		creature.setup(kind, 1, {}, false)
+		_check(creature.max_hp > 0.0 and creature.vis.get_child_count() > 1, "%s powinien mieć statystyki i własny wygląd." % kind)
+		creature.free()
+	game.hp = 10.0
+	death_count = 0
+	game.take_damage(999.0)
+	game.take_damage(1.0)
+	_check(death_count == 1, "Śmierć powinna być zgłaszana tylko raz, dopóki gracz nie odrodzi się.")
 
 	game._reset_inventory()
 	game.inventory[0] = {"id": "wood", "count": 6}
@@ -98,3 +135,7 @@ func _check(condition: bool, message: String) -> void:
 		return
 	failures += 1
 	push_error(message)
+
+
+func _count_death() -> void:
+	death_count += 1

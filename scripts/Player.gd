@@ -16,9 +16,12 @@ var weapon_guard: ColorRect
 var weapon_handle: ColorRect
 var weapon_bow: Line2D
 var weapon_bowstring: Line2D
+var weapon_root: Node2D
+var slash_fx: Line2D
 var held_item_visual: Node2D
 var held_item_body: Polygon2D
 var held_item_detail: Polygon2D
+var walk_time := 0.0
 
 @onready var vis: Node2D = $Visual
 @onready var cam: Camera2D = $Camera2D
@@ -54,36 +57,70 @@ func _build_visual() -> void:
 	body.color = Color(0.2, 0.55, 0.35)
 	vis.add_child(body)
 	var legs := ColorRect.new()
+	legs.name = "Legs"
 	legs.size = Vector2(14, 14)
 	legs.position = Vector2(-7, -6)
 	legs.color = Color(0.22, 0.22, 0.38)
 	vis.add_child(legs)
+	var tunic_trim := ColorRect.new()
+	tunic_trim.size = Vector2(12, 2)
+	tunic_trim.position = Vector2(-6, -9)
+	tunic_trim.color = Color(0.83, 0.69, 0.35)
+	vis.add_child(tunic_trim)
+	var face_shadow := ColorRect.new()
+	face_shadow.size = Vector2(7, 2)
+	face_shadow.position = Vector2(1, -30)
+	face_shadow.color = Color(0.43, 0.25, 0.19)
+	vis.add_child(face_shadow)
+	var eye := ColorRect.new()
+	eye.size = Vector2(2, 2)
+	eye.position = Vector2(3, -34)
+	eye.color = Color(0.12, 0.13, 0.15)
+	vis.add_child(eye)
+	weapon_root = Node2D.new()
+	weapon_root.name = "Weapon"
+	weapon_root.position = Vector2(9, -17)
+	vis.add_child(weapon_root)
+	var arm := ColorRect.new()
+	arm.size = Vector2(6, 11)
+	arm.position = Vector2(-4, -7)
+	arm.color = Color(0.83, 0.62, 0.48)
+	weapon_root.add_child(arm)
 	weapon_blade = Polygon2D.new()
 	weapon_blade.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(3, -19), Vector2(0, -26), Vector2(-3, -19)])
-	weapon_blade.position = Vector2(9, -17)
-	vis.add_child(weapon_blade)
+	weapon_root.add_child(weapon_blade)
 	weapon_guard = ColorRect.new()
 	weapon_guard.size = Vector2(12, 3)
-	weapon_guard.position = Vector2(3, -18)
+	weapon_guard.position = Vector2(-6, -1)
 	weapon_guard.color = Color(0.85, 0.68, 0.3)
-	vis.add_child(weapon_guard)
+	weapon_root.add_child(weapon_guard)
 	weapon_handle = ColorRect.new()
 	weapon_handle.size = Vector2(3, 8)
-	weapon_handle.position = Vector2(7.5, -15)
+	weapon_handle.position = Vector2(-1.5, 2)
 	weapon_handle.color = Color(0.3, 0.19, 0.11)
-	vis.add_child(weapon_handle)
+	weapon_root.add_child(weapon_handle)
 	weapon_bow = Line2D.new()
 	weapon_bow.points = PackedVector2Array([Vector2(0, -15), Vector2(6, -11), Vector2(9, -5), Vector2(9, 0), Vector2(9, 5), Vector2(6, 11), Vector2(0, 15)])
-	weapon_bow.position = Vector2(8, -18)
+	weapon_bow.position = Vector2(-1, -1)
 	weapon_bow.width = 3.0
 	weapon_bow.default_color = Color(0.63, 0.37, 0.16)
-	vis.add_child(weapon_bow)
+	weapon_root.add_child(weapon_bow)
 	weapon_bowstring = Line2D.new()
 	weapon_bowstring.points = PackedVector2Array([Vector2(0, -15), Vector2(8, 0), Vector2(0, 15)])
-	weapon_bowstring.position = Vector2(8, -18)
+	weapon_bowstring.position = Vector2(-1, -1)
 	weapon_bowstring.width = 1.0
 	weapon_bowstring.default_color = Color(0.88, 0.82, 0.65)
-	vis.add_child(weapon_bowstring)
+	weapon_root.add_child(weapon_bowstring)
+	slash_fx = Line2D.new()
+	slash_fx.points = PackedVector2Array([
+		Vector2(0, -17), Vector2(9, -29), Vector2(23, -32),
+		Vector2(36, -24), Vector2(42, -12), Vector2(39, -2),
+	])
+	slash_fx.position = Vector2(10, -14)
+	slash_fx.width = 3.0
+	slash_fx.default_color = Color(0.95, 0.86, 0.62, 0.9)
+	slash_fx.visible = false
+	vis.add_child(slash_fx)
 	held_item_visual = Node2D.new()
 	held_item_visual.position = Vector2(12, -17)
 	vis.add_child(held_item_visual)
@@ -143,6 +180,19 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = JUMP
 	move_and_slide()
+	walk_time += delta * absf(velocity.x) * 0.045
+	var body := vis.get_node_or_null("Body") as ColorRect
+	var legs := vis.get_node_or_null("Legs") as ColorRect
+	if absf(velocity.x) > 5.0 and is_on_floor():
+		if body:
+			body.position.y = -22.0 + absf(sin(walk_time)) * 1.5
+		if legs:
+			legs.position.y = -6.0 + sin(walk_time) * 2.0
+	else:
+		if body:
+			body.position.y = -22.0
+		if legs:
+			legs.position.y = -6.0
 	attack_cd = maxf(0.0, attack_cd - delta)
 	invuln = maxf(0.0, invuln - delta)
 	anim_slash = maxf(0.0, anim_slash - delta)
@@ -164,6 +214,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact()
 	elif event.is_action_pressed("use_item"):
 		Game.use_selected()
+	elif event.is_action_pressed("build"):
+		_try_build()
 	elif event.is_action_pressed("inventory"):
 		Game.ui_inventory_open = not Game.ui_inventory_open
 		if Game.ui_inventory_open:
@@ -188,6 +240,11 @@ func _try_attack() -> void:
 		return
 	attack_cd = 0.38
 	anim_slash = 0.16
+	_animate_slash()
+	weapon_root.rotation = -0.9
+	var swing := create_tween()
+	swing.tween_property(weapon_root, "rotation", 0.65, 0.11)
+	swing.tween_property(weapon_root, "rotation", 0.0, 0.12)
 	slash.position.x = 10.0 * facing
 	slash.scale.x = float(facing)
 	slash.monitoring = true
@@ -205,6 +262,36 @@ func _try_attack() -> void:
 			hit_nodes[p] = true
 
 
+func _try_build() -> void:
+	if Game.selected_hotbar < 0 or Game.selected_hotbar >= Game.INV_SIZE:
+		return
+	var slot = Game.inventory[Game.selected_hotbar]
+	if slot == null:
+		Game.log_message.emit("Wybierz drewniany lub kamienny blok.")
+		return
+	var item_id := str(slot.id)
+	if str(Game.item_def(item_id).get("type", "")) != "building":
+		Game.log_message.emit("Wybierz materiał budowlany na hotbarze.")
+		return
+	var tile_x := int(floor((global_position.x + facing * 32.0) / Game.TILE))
+	var tile_y := int(floor((global_position.y - 28.0) / Game.TILE))
+	var world := get_parent()
+	if world.has_method("place_block"):
+		world.place_block(tile_x, tile_y, item_id)
+
+
+func _animate_slash() -> void:
+	slash_fx.visible = true
+	slash_fx.rotation = -0.75
+	slash_fx.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_property(slash_fx, "rotation", 0.8, 0.18)
+	tween.parallel().tween_property(slash_fx, "modulate:a", 0.0, 0.18)
+	tween.finished.connect(func() -> void:
+		slash_fx.visible = false
+	)
+
+
 func _try_shoot() -> void:
 	if attack_cd > 0.0:
 		return
@@ -216,6 +303,13 @@ func _try_shoot() -> void:
 	p.setup(facing, Game.player_damage(), Game.player_power())
 	p.global_position = global_position + Vector2(18 * facing, -20)
 	get_parent().add_child(p)
+	weapon_bowstring.set_point_position(1, Vector2(5, 0))
+	var release := create_tween()
+	release.tween_property(weapon_root, "rotation", 0.12 * facing, 0.06)
+	release.tween_property(weapon_root, "rotation", 0.0, 0.1)
+	release.finished.connect(func() -> void:
+		weapon_bowstring.set_point_position(1, Vector2(8, 0))
+	)
 
 
 func _try_interact() -> void:
@@ -234,6 +328,9 @@ func _on_hurt_area(area: Area2D) -> void:
 		return
 	if area.get("damage") != null:
 		invuln = 0.7
+		var tween := create_tween()
+		tween.tween_property(vis, "modulate", Color(1.0, 0.35, 0.3), 0.06)
+		tween.tween_property(vis, "modulate", Color.WHITE, 0.16)
 		Game.take_damage(float(area.damage))
 
 

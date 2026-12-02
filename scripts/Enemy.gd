@@ -21,6 +21,11 @@ var label: Label
 var bar: ColorRect
 var bar_bg: ColorRect
 var vis: Node2D
+var body: ColorRect
+var walk_time := 0.0
+var attack_tween: Tween
+var wings: Array[Polygon2D] = []
+var creature_tail: Line2D
 
 
 func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
@@ -74,6 +79,30 @@ func _stats_from_type() -> void:
 			damage = 14
 			speed = 76
 			xp_reward = 24
+		"bat":
+			max_hp = 24 + dist / 300.0
+			power = 12 + dist / 400
+			damage = 7
+			speed = 92
+			xp_reward = 9
+		"boar":
+			max_hp = 62 + dist / 240.0
+			power = 20 + dist / 280
+			damage = 15
+			speed = 125
+			xp_reward = 18
+		"scorpion":
+			max_hp = 48 + dist / 240.0
+			power = 19 + dist / 280
+			damage = 13
+			speed = 72
+			xp_reward = 17
+		"wraith":
+			max_hp = 46 + dist / 210.0
+			power = 26 + dist / 220
+			damage = 16
+			speed = 88
+			xp_reward = 22
 		"boss":
 			max_hp = 420 + dist / 40.0
 			power = 80 + dist / 80
@@ -91,6 +120,12 @@ func _build() -> void:
 	if etype == "samurai":
 		w = 28.0
 		h = 34.0
+	elif etype in ["boar", "scorpion"]:
+		w = 32.0
+		h = 24.0
+	elif etype == "wraith":
+		w = 26.0
+		h = 34.0
 	rect.size = Vector2(w, h)
 	shape.shape = rect
 	shape.position = Vector2(0, -h * 0.5)
@@ -98,7 +133,7 @@ func _build() -> void:
 
 	vis = Node2D.new()
 	add_child(vis)
-	var body := ColorRect.new()
+	body = ColorRect.new()
 	body.name = "Body"
 	body.size = Vector2(w, h)
 	body.position = Vector2(-w * 0.5, -h)
@@ -108,6 +143,8 @@ func _build() -> void:
 		_build_boss_visual()
 	elif etype == "samurai":
 		_build_samurai_visual(h)
+	else:
+		_build_creature_visual(w, h)
 
 	var hitbox := Area2D.new()
 	hitbox.collision_layer = 4
@@ -239,6 +276,14 @@ func _color() -> Color:
 			return Color(0.55, 0.2, 0.18)
 		"samurai":
 			return Color(0.48, 0.08, 0.12)
+		"bat":
+			return Color(0.28, 0.22, 0.35)
+		"boar":
+			return Color(0.42, 0.25, 0.16)
+		"scorpion":
+			return Color(0.76, 0.43, 0.14)
+		"wraith":
+			return Color(0.48, 0.72, 0.77)
 		"boss":
 			return Color(0.58, 0.06, 0.12)
 	return Color.WHITE
@@ -250,7 +295,10 @@ func _physics_process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
-	if not is_on_floor():
+	if etype in ["bat", "wraith"]:
+		var hover_height := 62.0 if etype == "bat" else 38.0
+		velocity.y = clampf((player.global_position.y - hover_height) - global_position.y, -120.0, 120.0)
+	elif not is_on_floor():
 		velocity.y += 980.0 * delta
 	var to_p: float = player.global_position.x - global_position.x
 	if absf(to_p) > 8.0:
@@ -258,9 +306,18 @@ func _physics_process(delta: float) -> void:
 		velocity.x = signf(to_p) * speed
 	else:
 		velocity.x = 0.0
-	if is_on_wall() and is_on_floor():
+	if etype in ["bat", "wraith"]:
+		velocity.y += sin(Time.get_ticks_msec() * 0.004 + float(get_instance_id() % 100)) * 14.0
+	elif is_on_wall() and is_on_floor():
 		velocity.y = -320.0
 	move_and_slide()
+	walk_time += delta * (5.0 + absf(velocity.x) * 0.035)
+	vis.position.y = sin(walk_time) * (2.0 if absf(velocity.x) > 5.0 else 0.8)
+	vis.scale.x = float(facing)
+	for i in wings.size():
+		wings[i].rotation = sin(walk_time * 2.4) * 0.55 * (-1.0 if i == 0 else 1.0)
+	if creature_tail:
+		creature_tail.rotation = sin(walk_time * 1.7) * 0.18
 	attack_cd = maxf(0.0, attack_cd - delta)
 	flash = maxf(0.0, flash - delta)
 	var body := vis.get_node_or_null("Body")
@@ -275,6 +332,12 @@ func _hit_player() -> void:
 	if attack_cd > 0.0:
 		return
 	attack_cd = 0.85 if is_boss else 1.05
+	if attack_tween and attack_tween.is_valid():
+		attack_tween.kill()
+	vis.scale = Vector2(float(facing), 0.82)
+	attack_tween = create_tween()
+	attack_tween.tween_property(vis, "scale:y", 1.12, 0.09)
+	attack_tween.tween_property(vis, "scale:y", 1.0, 0.12)
 	Game.take_damage(float(damage) * (1.0 + power * 0.01))
 
 
@@ -347,6 +410,20 @@ func _roll_drops() -> Array:
 			out.append({"id": "leather", "count": rng.randi_range(1, 2)})
 			if rng.randf() < 0.3:
 				out.append({"id": "iron_sword", "count": 1})
+		"bat":
+			out.append({"id": "leather", "count": 1})
+			if rng.randf() < 0.35:
+				out.append({"id": "herb", "count": 1})
+		"boar":
+			out.append({"id": "meat", "count": rng.randi_range(2, 4)})
+			out.append({"id": "leather", "count": rng.randi_range(1, 2)})
+		"scorpion":
+			out.append({"id": "stone", "count": rng.randi_range(1, 3)})
+			if rng.randf() < 0.35:
+				out.append({"id": "potion", "count": 1})
+		"wraith":
+			out.append({"id": "herb", "count": rng.randi_range(1, 2)})
+			out.append({"id": "iron", "count": rng.randi_range(1, 3)})
 		"boss":
 			out.append({"id": "boss_blade", "count": 1})
 			out.append({"id": "potion", "count": 3})
@@ -355,3 +432,55 @@ func _roll_drops() -> Array:
 	if rng.randf() < 0.15:
 		out.append({"id": "stone", "count": rng.randi_range(1, 2)})
 	return out
+
+
+func _build_creature_visual(width: float, height: float) -> void:
+	match etype:
+		"bat":
+			for side in [-1, 1]:
+				var wing := Polygon2D.new()
+				wing.polygon = PackedVector2Array([
+					Vector2(0, -height * 0.45), Vector2(side * 20, -height * 0.8),
+					Vector2(side * 15, 0), Vector2(side * 8, -height * 0.2)
+				])
+				wing.color = _color().darkened(0.2)
+				vis.add_child(wing)
+				wings.append(wing)
+		"boar":
+			var snout := ColorRect.new()
+			snout.size = Vector2(8, 7)
+			snout.position = Vector2(width * 0.2, -height * 0.65)
+			snout.color = Color(0.72, 0.43, 0.35)
+			vis.add_child(snout)
+			for side in [-1, 1]:
+				var tusk := Polygon2D.new()
+				tusk.polygon = PackedVector2Array([Vector2(0, 0), Vector2(6, -2), Vector2(3, -9)])
+				tusk.position = Vector2(side * width * 0.4, -height * 0.15)
+				tusk.color = Color(0.92, 0.82, 0.62)
+				vis.add_child(tusk)
+		"scorpion":
+			creature_tail = Line2D.new()
+			creature_tail.points = PackedVector2Array([Vector2(-width * 0.25, -height * 0.6), Vector2(-width * 0.45, -height), Vector2(-width * 0.65, -height * 0.75)])
+			creature_tail.width = 3.0
+			creature_tail.default_color = _color().lightened(0.2)
+			vis.add_child(creature_tail)
+			for side in [-1, 1]:
+				var claw := Polygon2D.new()
+				claw.polygon = PackedVector2Array([Vector2(0, 0), Vector2(side * 12, 0), Vector2(side * 15, -7), Vector2(side * 7, -4)])
+				claw.position = Vector2(side * width * 0.25, -height * 0.35)
+				claw.color = _color().darkened(0.15)
+				vis.add_child(claw)
+		"wraith":
+			for offset in [-8.0, 0.0, 8.0]:
+				var wisp := Polygon2D.new()
+				wisp.polygon = PackedVector2Array([Vector2(0, 0), Vector2(4, 9), Vector2(8, 0)])
+				wisp.position = Vector2(offset - 4.0, -2)
+				wisp.color = _color().lightened(0.2)
+				vis.add_child(wisp)
+	if etype in ["bat", "wraith"]:
+		body.modulate.a = 0.82
+	var eyes := ColorRect.new()
+	eyes.size = Vector2(7, 3)
+	eyes.position = Vector2(2, -height + 5)
+	eyes.color = Color(1.0, 0.84, 0.35) if etype in ["bat", "wraith", "scorpion"] else Color(0.95, 0.2, 0.12)
+	vis.add_child(eyes)

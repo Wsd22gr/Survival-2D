@@ -63,9 +63,14 @@ func _refresh_stats() -> void:
 	var aname := "brak"
 	if Game.equipped_armor != "":
 		aname = Game.item_def(Game.equipped_armor).name
-	stats_label.text = "POZ %d   MOC %d   HP %d/%d\nJedzenie %d   Woda %d   Kratka %d\nBroń: %s   Zbroja: %s\nNastępny boss za ~%d kratek (nowy teren: LEWO/PRAWO, zapisany świat zostaje)" % [
+	var biome_name: String = {
+		"plains": "Łąki", "forest": "Las", "desert": "Pustynia",
+		"swamp": "Bagna", "snow": "Śnieżne pustkowia",
+		"cherry_samurai": "Sakura", "volcanic": "Wulkan",
+	}.get(Game.biome_at(tiles), "Nieznany teren")
+	stats_label.text = "POZ %d   MOC %d   HP %d/%d\nJedzenie %d   Woda %d   Kratka %d   Biom: %s\nBroń: %s   Zbroja: %s\nNastępny boss za ~%d kratek · eksploruj LEWO/PRAWO" % [
 		Game.level, Game.player_power(), int(Game.hp), int(Game.max_hp),
-		int(Game.hunger), int(Game.thirst), tiles,
+		int(Game.hunger), int(Game.thirst), tiles, biome_name,
 		wname, aname, Game.next_boss_tiles(tiles)
 	]
 

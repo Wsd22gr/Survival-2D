@@ -144,7 +144,8 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
 text = "A/D ruch   Spacja skok   J/LPM atak   F strzał
-E skrzynia   Q użyj/załóż aktywny przedmiot
+E skrzynia/ognisko   G buduj wybranym blokiem
+Q użyj/załóż aktywny przedmiot
 I ekwipunek   C rzemiosło   1-8 wybór hotbara
 Kliknij slot w plecaku, by wziąć przedmiot do ręki"
 
