@@ -198,6 +198,15 @@ func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> 
 
 func _draw_biome_detail(world_tile: int, x: float, top: float, biome: String) -> void:
 	var cadence := posmod(world_tile + Game.seed_value, 29)
+	if cadence == 6:
+		draw_circle(Vector2(x + 4, top - 2), 2.5, Color(0.32, 0.31, 0.29))
+		draw_circle(Vector2(x + 11, top - 1), 1.8, Color(0.58, 0.55, 0.48))
+	elif cadence == 14:
+		_draw_bench(x, top, biome)
+	elif cadence == 23:
+		var log_color: Color = Game.biome_colors(biome).dirt.darkened(0.18)
+		draw_line(Vector2(x + 2, top - 2), Vector2(x + 14, top - 6), log_color, 4.0)
+		draw_line(Vector2(x + 4, top - 2), Vector2(x + 14, top - 5), log_color.lightened(0.18), 1.0)
 	match biome:
 		"cherry_samurai":
 			var blossom: Color = Game.biome_colors(biome).foliage
@@ -250,3 +259,18 @@ func _draw_biome_detail(world_tile: int, x: float, top: float, biome: String) ->
 				draw_rect(Rect2(x + 6, top - 43, 5, 43), Color(0.31, 0.18, 0.10))
 				draw_circle(Vector2(x + 8, top - 49), 13.0, canopy)
 				draw_circle(Vector2(x + 2, top - 43), 9.0, canopy.lightened(0.12))
+
+
+func _draw_bench(x: float, top: float, biome: String) -> void:
+	var wood := Color(0.36, 0.21, 0.12)
+	if biome == "snow":
+		wood = Color(0.42, 0.30, 0.22)
+	elif biome == "volcanic":
+		wood = Color(0.24, 0.13, 0.11)
+	draw_rect(Rect2(x + 1, top - 21, 2, 10), wood.darkened(0.1))
+	draw_rect(Rect2(x + 13, top - 21, 2, 10), wood.darkened(0.1))
+	draw_rect(Rect2(x + 1, top - 23, 14, 3), wood.lightened(0.14))
+	draw_rect(Rect2(x + 2, top - 12, 2, 11), wood.darkened(0.18))
+	draw_rect(Rect2(x + 12, top - 12, 2, 11), wood.darkened(0.18))
+	draw_rect(Rect2(x, top - 13, 16, 3), wood.lightened(0.08))
+	draw_line(Vector2(x + 3, top - 12), Vector2(x + 13, top - 12), Color(0.75, 0.56, 0.34), 1.0)

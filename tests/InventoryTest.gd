@@ -15,6 +15,7 @@ func _run_tests() -> void:
 	game.player_died.connect(_count_death)
 	var original_inventory: Array = game.inventory.duplicate(true)
 	var original_weapon: String = game.equipped_weapon
+	var original_armor: String = game.equipped_armor
 	var original_selected_hotbar: int = game.selected_hotbar
 	var original_hp: float = game.hp
 	var original_hunger: float = game.hunger
@@ -35,6 +36,15 @@ func _run_tests() -> void:
 		_check(game.player_damage() == damage_before, "Wybranie mięsa nie może zmienić obrażeń broni.")
 		game.use_selected()
 		_check(game.count_item("meat") == 2, "Q powinno zużyć dokładnie jedną sztukę wybranego mięsa.")
+	game.inventory[2] = {"id": "iron_sword", "count": 1}
+	game.inventory[3] = {"id": "steel_armor", "count": 1}
+	game.equipped_armor = ""
+	game.click_item_at(2)
+	_check(game.equipped_weapon == "iron_sword", "Kliknięcie broni powinno od razu ją założyć.")
+	game.click_item_at(3)
+	_check(game.equipped_armor == "", "Kliknięcie zbroi nie powinno zakładać jej automatycznie.")
+	game.use_selected()
+	_check(game.equipped_armor == "steel_armor", "Q powinno nadal pozwalać założyć wybraną zbroję.")
 	game.inventory[12] = {"id": "water", "count": 1}
 	game.select_item_at(12)
 	_check(game.selected_hotbar == 12, "Przedmiot poza hotbarem powinien być możliwy do wybrania.")
@@ -74,7 +84,17 @@ func _run_tests() -> void:
 	if volcanic_tile >= 0:
 		var volcanic_rng := RandomNumberGenerator.new()
 		volcanic_rng.seed = 9
-		_check(["scorpion", "wraith", "brute"].has(game._pick_mob(volcanic_rng, 1200, volcanic_tile)), "Biom wulkaniczny powinien mieć charakterystyczne potwory.")
+		var found_dragon := false
+		for _attempt in 100:
+			if game._pick_mob(volcanic_rng, 1200, volcanic_tile) == "dragon":
+				found_dragon = true
+				break
+		_check(found_dragon, "W biomie wulkanicznym powinny pojawiać się smoki.")
+		var dragon: Variant = load("res://scripts/Enemy.gd").new()
+		dragon.setup("dragon", 38, {}, false)
+		_check(dragon.max_hp >= 145.0 and dragon.wings.size() >= 2, "Smok powinien mieć wysoką wytrzymałość i animowane skrzydła.")
+		_check(dragon.breath_visual != null and dragon.breath_visual.get_child_count() >= 2, "Smok powinien mieć wizualny atak ogniem.")
+		dragon.free()
 	var checkpoint_state: Dictionary = game.ensure_chunk_state(3)
 	var has_checkpoint := false
 	for entity in checkpoint_state.entities:
@@ -157,6 +177,7 @@ func _run_tests() -> void:
 
 	game.inventory = original_inventory
 	game.equipped_weapon = original_weapon
+	game.equipped_armor = original_armor
 	game.selected_hotbar = original_selected_hotbar
 	game.hp = original_hp
 	game.hunger = original_hunger

@@ -171,9 +171,7 @@ func _slot_button(i: int, is_hot: bool) -> Button:
 		b.tooltip_text = "%s ×%d%s" % [def.name, int(s.count), " — założony" if equipped else ""]
 	var selected := i == Game.selected_hotbar
 	_style_card(b, selected or equipped, accent, selected)
-	b.pressed.connect(func() -> void:
-		Game.select_item_at(i)
-	)
+	b.pressed.connect(func() -> void: Game.click_item_at(i))
 	return b
 
 

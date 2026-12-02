@@ -13,6 +13,7 @@ const ITEMS := {
 	"stone": {"name": "Kamień", "type": "resource", "color": Color(0.45, 0.45, 0.48)},
 	"iron": {"name": "Żelazo", "type": "resource", "color": Color(0.72, 0.73, 0.78)},
 	"leather": {"name": "Skóra", "type": "resource", "color": Color(0.62, 0.42, 0.22)},
+	"dragon_scale": {"name": "Smocza łuska", "type": "resource", "color": Color(0.68, 0.19, 0.12)},
 	"meat": {"name": "Mięso", "type": "food", "hunger": 28, "thirst": 0, "hp": 4, "color": Color(0.75, 0.22, 0.18)},
 	"water": {"name": "Woda", "type": "drink", "hunger": 0, "thirst": 35, "hp": 2, "color": Color(0.25, 0.55, 0.95)},
 	"herb": {"name": "Zioło", "type": "food", "hunger": 6, "thirst": 4, "hp": 18, "color": Color(0.25, 0.7, 0.28)},
@@ -187,6 +188,15 @@ func select_item_at(slot_index: int) -> void:
 	inventory_changed.emit()
 
 
+func click_item_at(slot_index: int) -> void:
+	if slot_index < 0 or slot_index >= INV_SIZE:
+		return
+	select_item_at(slot_index)
+	var slot = inventory[slot_index]
+	if slot != null and item_def(str(slot.id)).type == "weapon":
+		use_item_at(slot_index)
+
+
 func use_item_at(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= INV_SIZE:
 		return
@@ -205,10 +215,12 @@ func use_item_at(slot_index: int) -> void:
 			equipped_weapon = slot.id
 			log_message.emit("Założono: %s" % def.name)
 			stats_changed.emit()
+			inventory_changed.emit()
 		"armor":
 			equipped_armor = slot.id
 			log_message.emit("Założono: %s" % def.name)
 			stats_changed.emit()
+			inventory_changed.emit()
 
 
 func is_item_equipped(id: String) -> bool:
@@ -490,6 +502,8 @@ func _pick_mob(rng: RandomNumberGenerator, dist: int, world_tile: int) -> String
 	if biome_at(world_tile) == "cherry_samurai" and rng.randf() < 0.65:
 		return "samurai"
 	if biome_at(world_tile) == "volcanic":
+		if rng.randf() < 0.16:
+			return "dragon"
 		return ["scorpion", "wraith", "brute"][rng.randi_range(0, 2)]
 	if biome_at(world_tile) == "desert" and rng.randf() < 0.4:
 		return "scorpion"

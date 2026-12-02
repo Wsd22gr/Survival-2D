@@ -26,6 +26,8 @@ var walk_time := 0.0
 var attack_tween: Tween
 var wings: Array[Polygon2D] = []
 var creature_tail: Line2D
+var breath_cooldown := 0.0
+var breath_visual: Node2D
 
 
 func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
@@ -103,6 +105,12 @@ func _stats_from_type() -> void:
 			damage = 16
 			speed = 88
 			xp_reward = 22
+		"dragon":
+			max_hp = 145 + dist / 40.0
+			power = 42 + dist / 90
+			damage = 20
+			speed = 62
+			xp_reward = 48
 		"boss":
 			max_hp = 420 + dist / 40.0
 			power = 80 + dist / 80
@@ -133,6 +141,9 @@ func _build() -> void:
 		"brute":
 			w = 38.0
 			h = 38.0
+		"dragon":
+			w = 56.0
+			h = 42.0
 	rect.size = Vector2(w, h)
 	shape.shape = rect
 	shape.position = Vector2(0, -h * 0.5)
@@ -150,6 +161,8 @@ func _build() -> void:
 		_build_boss_visual()
 	elif etype == "samurai":
 		_build_samurai_visual(h)
+	elif etype == "dragon":
+		_build_dragon_visual()
 	else:
 		_build_creature_visual(w, h)
 
@@ -291,6 +304,8 @@ func _color() -> Color:
 			return Color(0.76, 0.43, 0.14)
 		"wraith":
 			return Color(0.48, 0.72, 0.77)
+		"dragon":
+			return Color(0.62, 0.16, 0.10)
 		"boss":
 			return Color(0.58, 0.06, 0.12)
 	return Color.WHITE
@@ -302,13 +317,14 @@ func _physics_process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
-	if etype in ["bat", "wraith"]:
-		var hover_height := 62.0 if etype == "bat" else 38.0
+	if etype in ["bat", "wraith", "dragon"]:
+		var hover_height := 62.0 if etype == "bat" else 88.0 if etype == "dragon" else 38.0
 		velocity.y = clampf((player.global_position.y - hover_height) - global_position.y, -120.0, 120.0)
 	elif not is_on_floor():
 		velocity.y += 980.0 * delta
 	var to_p: float = player.global_position.x - global_position.x
-	if absf(to_p) > 8.0:
+	var preferred_distance := 112.0 if etype == "dragon" else 8.0
+	if absf(to_p) > preferred_distance:
 		facing = 1 if to_p > 0.0 else -1
 		velocity.x = signf(to_p) * speed
 	else:
@@ -325,7 +341,10 @@ func _physics_process(delta: float) -> void:
 		wings[i].rotation = sin(walk_time * 2.4) * 0.55 * (-1.0 if i == 0 else 1.0)
 	if creature_tail:
 		creature_tail.rotation = sin(walk_time * 1.7) * 0.18
+	if etype == "dragon" and breath_cooldown <= 0.0 and absf(to_p) < 230.0 and absf(player.global_position.y - global_position.y) < 115.0:
+		_breathe_fire(player)
 	attack_cd = maxf(0.0, attack_cd - delta)
+	breath_cooldown = maxf(0.0, breath_cooldown - delta)
 	flash = maxf(0.0, flash - delta)
 	var body := vis.get_node_or_null("Body")
 	if body:
@@ -431,6 +450,9 @@ func _roll_drops() -> Array:
 		"wraith":
 			out.append({"id": "herb", "count": rng.randi_range(1, 2)})
 			out.append({"id": "iron", "count": rng.randi_range(1, 3)})
+		"dragon":
+			out.append({"id": "dragon_scale", "count": rng.randi_range(1, 3)})
+			out.append({"id": "meat", "count": rng.randi_range(2, 4)})
 		"boss":
 			out.append({"id": "boss_blade", "count": 1})
 			out.append({"id": "potion", "count": 3})
@@ -439,6 +461,108 @@ func _roll_drops() -> Array:
 	if rng.randf() < 0.15:
 		out.append({"id": "stone", "count": rng.randi_range(1, 2)})
 	return out
+
+
+func _breathe_fire(player: Node2D) -> void:
+	breath_cooldown = 3.2
+	if breath_visual:
+		breath_visual.visible = true
+		breath_visual.scale = Vector2(0.72, 0.82)
+		var flame_tween := create_tween()
+		flame_tween.tween_property(breath_visual, "scale", Vector2.ONE, 0.12)
+		flame_tween.tween_interval(0.3)
+		flame_tween.tween_callback(func() -> void:
+			if is_instance_valid(breath_visual):
+				breath_visual.visible = false
+		)
+	if absf(player.global_position.x - global_position.x) < 190.0:
+		Game.take_damage(float(damage) * 1.15)
+
+
+func _build_dragon_visual() -> void:
+	var wing_near := Polygon2D.new()
+	wing_near.polygon = PackedVector2Array([
+		Vector2(0, 0), Vector2(-10, -18), Vector2(-37, -31),
+		Vector2(-31, -8), Vector2(-17, 7),
+	])
+	wing_near.position = Vector2(-13, -28)
+	wing_near.color = Color(0.36, 0.075, 0.055)
+	vis.add_child(wing_near)
+	wings.append(wing_near)
+	var wing_far := Polygon2D.new()
+	wing_far.polygon = PackedVector2Array([
+		Vector2(0, 0), Vector2(10, -18), Vector2(37, -31),
+		Vector2(31, -8), Vector2(17, 7),
+	])
+	wing_far.position = Vector2(13, -28)
+	wing_far.color = Color(0.78, 0.22, 0.10)
+	vis.add_child(wing_far)
+	wings.append(wing_far)
+
+	creature_tail = Line2D.new()
+	creature_tail.points = PackedVector2Array([
+		Vector2(-19, -12), Vector2(-32, -6), Vector2(-45, -13), Vector2(-53, -7),
+	])
+	creature_tail.width = 6.0
+	creature_tail.default_color = Color(0.43, 0.09, 0.055)
+	vis.add_child(creature_tail)
+	var tail_spike := Polygon2D.new()
+	tail_spike.polygon = PackedVector2Array([Vector2(0, 0), Vector2(-10, -4), Vector2(-5, 5)])
+	tail_spike.position = Vector2(-52, -7)
+	tail_spike.color = Color(0.88, 0.35, 0.12)
+	vis.add_child(tail_spike)
+
+	for side in [-1, 1]:
+		var horn := Polygon2D.new()
+		horn.polygon = PackedVector2Array([Vector2(0, 0), Vector2(side * 4, -11), Vector2(side * 8, -3)])
+		horn.position = Vector2(side * 17, -38)
+		horn.color = Color(0.87, 0.55, 0.24)
+		vis.add_child(horn)
+		var leg := Polygon2D.new()
+		leg.polygon = PackedVector2Array([
+			Vector2(-4, -13), Vector2(4, -13), Vector2(6, -2),
+			Vector2(3, 0), Vector2(-5, 0),
+		])
+		leg.position = Vector2(side * 14, -3)
+		leg.color = Color(0.38, 0.075, 0.05)
+		vis.add_child(leg)
+	var muzzle := Polygon2D.new()
+	muzzle.polygon = PackedVector2Array([
+		Vector2(15, -33), Vector2(28, -29), Vector2(25, -22),
+		Vector2(14, -23), Vector2(9, -28),
+	])
+	muzzle.color = Color(0.72, 0.23, 0.11)
+	vis.add_child(muzzle)
+	var eye := ColorRect.new()
+	eye.size = Vector2(4, 3)
+	eye.position = Vector2(13, -34)
+	eye.color = Color(1.0, 0.84, 0.2)
+	vis.add_child(eye)
+	for spike_index in range(4):
+		var spike := Polygon2D.new()
+		spike.polygon = PackedVector2Array([Vector2(0, 0), Vector2(4, -8), Vector2(8, 0)])
+		spike.position = Vector2(-10.0 + spike_index * 7.0, -41)
+		spike.color = Color(0.86, 0.35, 0.12)
+		vis.add_child(spike)
+
+	breath_visual = Node2D.new()
+	breath_visual.position = Vector2(24, -25)
+	breath_visual.visible = false
+	var flame_core := Polygon2D.new()
+	flame_core.polygon = PackedVector2Array([
+		Vector2(0, -4), Vector2(28, -10), Vector2(63, 0),
+		Vector2(36, 10), Vector2(7, 5),
+	])
+	flame_core.color = Color(1.0, 0.28, 0.035, 0.84)
+	breath_visual.add_child(flame_core)
+	var flame_light := Polygon2D.new()
+	flame_light.polygon = PackedVector2Array([
+		Vector2(4, -2), Vector2(27, -5), Vector2(48, 0),
+		Vector2(26, 5), Vector2(8, 3),
+	])
+	flame_light.color = Color(1.0, 0.82, 0.22, 0.9)
+	breath_visual.add_child(flame_light)
+	vis.add_child(breath_visual)
 
 
 func _build_creature_visual(width: float, height: float) -> void:

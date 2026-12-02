@@ -146,9 +146,10 @@ theme_override_font_sizes/font_size = 13
 text = "A/D ruch   Spacja skok   J/LPM atak   F strzał
 E skrzynia/ognisko/drabina   W/S lub ↑/↓ wspinaczka
 G buduj wybranym blokiem
-Q użyj/załóż aktywny przedmiot
+Kliknij broń, by ją założyć; zbroję wybierz i naciśnij Q
+Q użyj jedzenia/mikstury lub załóż wybraną zbroję
 I ekwipunek   C rzemiosło   1-8 wybór hotbara
-Kliknij slot w plecaku, by wziąć przedmiot do ręki"
+Kliknij slot: broń zakłada się od razu; zbroja wymaga Q"
 
 [node name="Log" type="Label" parent="HUD/Root"]
 layout_mode = 1
