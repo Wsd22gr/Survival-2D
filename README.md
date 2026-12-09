@@ -21,6 +21,7 @@ Zapis wykonuje się automatycznie co kilka sekund i po aktywacji checkpointu. W 
 | **W / S** lub **↑ / ↓** | Wspinaj się w górę lub w dół po drabinie |
 | **J** lub **lewy przycisk myszy** | Atak wręcz; wyposażony łuk wystrzeliwuje strzałę |
 | **F** | Strzał z wyposażonego łuku |
+| **C** | Otwórz listę craftingu; kliknij recepturę, aby ją wytworzyć |
 | **E** | Otwórz skrzynię, zapisz punkt kontrolny lub wejdź na drabinę; w jaskini poza zasięgiem obiektów wraca na powierzchnię |
 | **1–8** | Wybierz przedmiot na pasku szybkiego dostępu |
 | **Q** | Użyj wybranego jedzenia/mikstury albo załóż wybraną zbroję |
@@ -53,7 +54,7 @@ Menu główne umożliwia kontynuowanie zapisu, rozpoczęcie nowej gry z potwierd
 
 Potwory mają własne zdrowie, moc, obrażenia i łupy, a ich wytrzymałość i siła rosną wraz z odległością od początku świata. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony, zjawy i rzadkie smoki w biomie wulkanicznym. Smok szybuje nad ziemią, macha skrzydłami, zieje ogniem i upuszcza smocze łuski. Stworzenia mają odrębne sylwetki i detale, a ich ruch, skrzydła, ogony, ataki i otrzymywanie obrażeń są animowane. Gracz ma animacje chodzenia, wspinaczki, skoku, spadania, lądowania, obrażeń i odrodzenia; kamera płynnie wyprzedza ruch i lekko reaguje na uderzenia. Jeśli postać utknie na niskiej przeszkodzie, sterowanie automatycznie próbuje bezpiecznie wejść na nią lub przeskoczyć.
 
-Zbieraj drewno, kamień, żelazo, skórę, kryształy, kamienie księżycowe, płatki sakury, grzyby, jagody i monety, aby wytwarzać broń, zbroje, jedzenie, eliksiry oraz bloki konstrukcyjne. Receptury obejmują zupę grzybową, kryształowy miecz, obsydianową zbroję, katanę sakury, zbroję ronina i wózek górniczy. Wybierz wózek i naciśnij **Q** w tunelu, aby nim jeździć; **E** pozwala wysiąść. Wózek przyspiesza podróż pod ziemią. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu świata.
+Zbieraj drewno, kamień, żelazo, skórę, kryształy, kamienie księżycowe, płatki sakury, grzyby, jagody i monety, aby wytwarzać broń, zbroje, jedzenie, eliksiry oraz bloki konstrukcyjne. Katana sakury wymaga 4 żelaza, 1 skóry i 2 płatków sakury; samuraje zawsze upuszczają 1–2 płatki, a w biomie sakury łatwiej znaleźć kolejne. Wciśnij **C**, wybierz recepturę (katana jest na początku listy) i kliknij ją, aby wytworzyć przedmiot; lista pokazuje stan posiadanych składników oraz brakujące materiały. Inne receptury obejmują zupę grzybową, kryształowy miecz, obsydianową zbroję, zbroję ronina i wózek górniczy. Wybierz wózek i naciśnij **Q** w tunelu, aby nim jeździć; **E** pozwala wysiąść. Wózek przyspiesza podróż pod ziemią. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu świata.
 
 ## Projekt
 

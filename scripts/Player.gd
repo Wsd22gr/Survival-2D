@@ -35,6 +35,8 @@ var climb_ladder: CaveLadder
 var mounted_vehicle: Node2D
 var dust_particles: CPUParticles2D
 var camera_tween: Tween
+var armor_body: ColorRect
+var armor_shoulder: ColorRect
 
 @onready var vis: Node2D = $Visual
 @onready var cam: Camera2D = $Camera2D
@@ -49,6 +51,8 @@ func _ready() -> void:
 	_build_movement_fx()
 	Game.stats_changed.connect(_refresh_equipment_visual)
 	Game.inventory_changed.connect(_refresh_equipment_visual)
+	armor_body = vis.get_node_or_null("Body") as ColorRect
+	armor_shoulder = vis.get_node_or_null("Shoulder") as ColorRect
 	_refresh_equipment_visual()
 	floor_snap_length = 20
 	floor_max_angle = deg_to_rad(55.0)
@@ -315,7 +319,7 @@ func _physics_process(delta: float) -> void:
 			_emit_dust(0.95)
 			Game.play_tone(290.0, 0.09)
 	walk_time += delta * absf(velocity.x) * 0.045
-	var body := vis.get_node_or_null("Body") as ColorRect
+	var body := armor_body
 	if climbing:
 		left_leg.rotation = sin(Time.get_ticks_msec() * 0.012) * 0.28
 		right_leg.rotation = -left_leg.rotation
@@ -338,7 +342,6 @@ func _physics_process(delta: float) -> void:
 	anim_slash = maxf(0.0, anim_slash - delta)
 	if anim_slash <= 0.0:
 		slash.monitoring = false
-	_update_armor_color()
 	if global_position.y > 1600.0:
 		Game.take_damage(999)
 
@@ -563,16 +566,14 @@ func respawn_effect() -> void:
 
 
 func _update_armor_color() -> void:
-	var body := vis.get_node_or_null("Body")
-	if body == null:
+	if armor_body == null:
 		return
 	if Game.equipped_armor == "":
-		body.color = Color(0.2, 0.55, 0.35)
+		armor_body.color = Color(0.2, 0.55, 0.35)
 	else:
-		body.color = Game.item_def(Game.equipped_armor).color
-	var shoulder := vis.get_node_or_null("Shoulder") as ColorRect
-	if shoulder:
-		shoulder.color = body.color.lightened(0.16)
+		armor_body.color = Game.item_def(Game.equipped_armor).color
+	if armor_shoulder:
+		armor_shoulder.color = armor_body.color.lightened(0.16)
 
 
 func _refresh_equipment_visual() -> void:

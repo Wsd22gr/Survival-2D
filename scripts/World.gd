@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 	if needs_timer >= 0.25:
 		needs_timer = 0.0
 		Game.tick_needs(0.25)
-	if save_timer >= 8.0:
+	if save_timer >= 20.0:
 		save_timer = 0.0
 		Game.save_game(player.global_position.x, player.global_position.y)
 

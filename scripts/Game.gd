@@ -53,19 +53,19 @@ const ITEMS := {
 }
 
 const RECIPES := [
+	{"id": "sakura_katana", "need": {"iron": 4, "leather": 1, "sakura_petal": 2}},
+	{"id": "ronin_armor", "need": {"iron": 4, "leather": 3, "sakura_petal": 3}},
 	{"id": "wood_sword", "need": {"wood": 5}},
 	{"id": "iron_sword", "need": {"wood": 3, "iron": 4}},
 	{"id": "iron_axe", "need": {"wood": 3, "iron": 5}},
 	{"id": "steel_sword", "need": {"wood": 2, "iron": 8, "stone": 3}},
 	{"id": "crystal_sword", "need": {"iron": 5, "crystal_shard": 4, "moonstone": 1}},
-	{"id": "sakura_katana", "need": {"iron": 6, "leather": 2, "sakura_petal": 3}},
 	{"id": "bow", "need": {"wood": 4, "leather": 2}},
 	{"id": "iron_bow", "need": {"wood": 3, "iron": 3, "leather": 2}},
 	{"id": "leather_armor", "need": {"leather": 6}},
 	{"id": "iron_armor", "need": {"leather": 4, "iron": 6}},
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
 	{"id": "obsidian_armor", "need": {"iron": 8, "crystal_shard": 4, "dragon_scale": 3}},
-	{"id": "ronin_armor", "need": {"iron": 6, "leather": 5, "sakura_petal": 4}},
 	{"id": "mine_cart", "need": {"wood": 8, "iron": 6, "stone": 4}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
 	{"id": "elixir", "need": {"glow_mushroom": 2, "crystal_shard": 1, "water": 1}},
@@ -667,7 +667,7 @@ func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> 
 		"snow":
 			return ["iron", "meat", "crystal_shard", "water"][rng.randi_range(0, 3)]
 		"cherry_samurai":
-			return ["berries", "wood", "herb", "sakura_petal", "ancient_coin"][rng.randi_range(0, 4)]
+			return ["berries", "sakura_petal", "sakura_petal", "herb", "ancient_coin"][rng.randi_range(0, 4)]
 		"volcanic":
 			return ["stone", "iron", "crystal_shard", "glow_mushroom"][rng.randi_range(0, 3)]
 	return ["wood", "stone", "herb", "berries", "water"][rng.randi_range(0, 4)]

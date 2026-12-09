@@ -25,6 +25,18 @@ func _run_tests() -> void:
 	var player := world.get_node("Player") as CharacterBody2D
 	player.global_position = Vector2(40.0, float(game.call("ground_height", 0)) - 1.0)
 	player.velocity = Vector2.ZERO
+	var craft_event := InputEventKey.new()
+	craft_event.physical_keycode = KEY_C
+	craft_event.pressed = true
+	_check(InputMap.event_is_action(craft_event, "craft"), "Klawisz C powinien być przypisany do craftingu.")
+	player._unhandled_input(craft_event)
+	_check(game.ui_craft_open, "Klawisz C powinien otworzyć listę receptur.")
+	var craft_list := world.get_node("HUD/Root/CraftPanel/Scroll/List") as VBoxContainer
+	_check(craft_list.get_child_count() > 0, "Panel C powinien pokazywać gotowe receptury.")
+	if craft_list.get_child_count() > 0:
+		_check((craft_list.get_child(0) as Button).text.begins_with("Katana sakury"), "Katana powinna być widoczna na początku listy craftingu.")
+	player._unhandled_input(craft_event)
+	_check(not game.ui_craft_open, "Klawisz C powinien zamknąć listę receptur.")
 	for _frame in 3:
 		await physics_frame
 	var pause_menu := world.get_node("PauseMenu")

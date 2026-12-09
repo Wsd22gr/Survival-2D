@@ -29,6 +29,7 @@ var creature_tail: Line2D
 var breath_cooldown := 0.0
 var breath_visual: Node2D
 var player_target: Node2D
+var is_flashing := false
 
 
 func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
@@ -327,6 +328,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player_target):
 		return
 	var player := player_target
+	if not is_boss and absf(player.global_position.x - global_position.x) > 900.0:
+		return
 	if etype in ["bat", "wraith", "dragon"]:
 		var hover_height := 62.0 if etype == "bat" else 88.0 if etype == "dragon" else 38.0
 		velocity.y = clampf((player.global_position.y - hover_height) - global_position.y, -120.0, 120.0)
@@ -356,9 +359,9 @@ func _physics_process(delta: float) -> void:
 	attack_cd = maxf(0.0, attack_cd - delta)
 	breath_cooldown = maxf(0.0, breath_cooldown - delta)
 	flash = maxf(0.0, flash - delta)
-	var body := vis.get_node_or_null("Body")
-	if body:
-		body.color = Color.WHITE if flash > 0.0 else _color()
+	if is_flashing and flash <= 0.0:
+		body.color = _color()
+		is_flashing = false
 	if absf(global_position.x - player.global_position.x) < (48.0 if is_boss else 20.0) and absf(global_position.y - player.global_position.y) < 40.0:
 		_hit_player()
 
@@ -385,6 +388,8 @@ func hit(raw_damage: int, attacker_power: int) -> void:
 	var dmg := maxf(1.0, float(raw_damage) * (1.0 + attacker_power * 0.015) - float(power) * 0.08)
 	hp -= dmg
 	flash = 0.12
+	is_flashing = true
+	body.color = Color.WHITE
 	_refresh_bars()
 	if hp <= 0.0:
 		_die()
@@ -414,6 +419,8 @@ func _roll_drops() -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var out: Array = []
+	if etype == "samurai":
+		out.append({"id": "sakura_petal", "count": rng.randi_range(1, 2)})
 	match etype:
 		"slime":
 			if rng.randf() < 0.7:
@@ -443,11 +450,11 @@ func _roll_drops() -> Array:
 		"samurai":
 			out.append({"id": "iron", "count": rng.randi_range(1, 3)})
 			out.append({"id": "leather", "count": rng.randi_range(1, 2)})
-			if rng.randf() < 0.3:
+			if rng.randf() < 0.42:
 				out.append({"id": "iron_sword", "count": 1})
-			if rng.randf() < 0.28:
+			if rng.randf() < 0.4:
 				out.append({"id": "sakura_katana", "count": 1})
-			if rng.randf() < 0.12:
+			if rng.randf() < 0.18:
 				out.append({"id": "ronin_armor", "count": 1})
 		"bat":
 			out.append({"id": "leather", "count": 1})

@@ -232,7 +232,7 @@ func _add_cave_lights() -> void:
 	for layer in range(2):
 		for local_tile in range(Game.CHUNK_TILES):
 			var world_tile := index * Game.CHUNK_TILES + local_tile
-			if posmod(world_tile + Game.seed_value + layer * 7, 13) != 4:
+			if posmod(world_tile + Game.seed_value + layer * 7, 23) != 4:
 				continue
 			var light := PointLight2D.new()
 			light.texture = light_texture

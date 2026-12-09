@@ -6,6 +6,9 @@ var last_log := ""
 var log_time := 0.0
 var panel_targets := {"inventory": false, "craft": false}
 var panel_tweens: Dictionary = {}
+var position_refresh_time := 0.0
+var last_displayed_tile := 2147483647
+var last_displayed_depth := -1
 
 @onready var hp_bar: ColorRect = $Root/Bars/HpFill
 @onready var hunger_bar: ColorRect = $Root/Bars/HungerFill
@@ -43,11 +46,15 @@ func _process(delta: float) -> void:
 	log_label.modulate.a = clampf(log_time, 0.0, 1.0)
 	_sync_panel(inv_panel, "inventory", Game.ui_inventory_open)
 	_sync_panel(craft_panel, "craft", Game.ui_craft_open)
-	_set_fill(hp_bar, hp_bg, Game.hp / Game.max_hp)
-	_set_fill(hunger_bar, hunger_bg, Game.hunger / 100.0)
-	_set_fill(thirst_bar, thirst_bg, Game.thirst / 100.0)
-	_set_fill(xp_bar, xp_bg, float(Game.xp) / float(Game.xp_to_level()))
-	_refresh_stats()
+	position_refresh_time -= delta
+	if position_refresh_time <= 0.0:
+		position_refresh_time = 0.25
+		var player := get_tree().get_first_node_in_group("player")
+		if player:
+			var tile := int(floor(player.global_position.x / Game.TILE))
+			var depth := _depth_index(tile, player.global_position.y)
+			if tile != last_displayed_tile or depth != last_displayed_depth:
+				_refresh_stats()
 
 
 func _set_fill(fill: ColorRect, bg: ColorRect, t: float) -> void:
@@ -73,14 +80,27 @@ func _refresh_stats() -> void:
 		"cherry_samurai": "Sakura", "volcanic": "Wulkan",
 	}.get(Game.biome_at(tiles), "Nieznany teren")
 	var depth_name := "Powierzchnia"
-	for layer in range(2):
-		if world_y >= Game.cave_roof(tiles, layer) and world_y <= Game.cave_floor(tiles, layer) + 20.0:
-			depth_name = "Jaskinia %d" % (layer + 1)
+	var depth := _depth_index(tiles, world_y)
+	if depth >= 0:
+		depth_name = "Jaskinia %d" % (depth + 1)
+	last_displayed_tile = tiles
+	last_displayed_depth = depth
 	stats_label.text = "POZ %d   MOC %d   HP %d/%d\nJedzenie %d   Woda %d   Kratka %d   %s · %s\nBroń: %s   Zbroja: %s\nNastępny boss za ~%d kratek · eksploruj LEWO/PRAWO" % [
 		Game.level, Game.player_power(), int(Game.hp), int(Game.max_hp),
 		int(Game.hunger), int(Game.thirst), tiles, biome_name, depth_name,
 		wname, aname, Game.next_boss_tiles(tiles)
 	]
+	_set_fill(hp_bar, hp_bg, Game.hp / Game.max_hp)
+	_set_fill(hunger_bar, hunger_bg, Game.hunger / 100.0)
+	_set_fill(thirst_bar, thirst_bg, Game.thirst / 100.0)
+	_set_fill(xp_bar, xp_bg, float(Game.xp) / float(Game.xp_to_level()))
+
+
+func _depth_index(tile: int, world_y: float) -> int:
+	for layer in range(2):
+		if world_y >= Game.cave_roof(tile, layer) and world_y <= Game.cave_floor(tile, layer) + 20.0:
+			return layer
+	return -1
 
 
 func _on_log(text: String) -> void:
@@ -139,9 +159,16 @@ func _refresh_inv() -> void:
 		var def: Dictionary = Game.item_def(recipe.id)
 		var need_txt := ""
 		for k in recipe.need.keys():
-			need_txt += "%s ×%d   " % [Game.item_def(k).name, int(recipe.need[k])]
+			var required := int(recipe.need[k])
+			var available := Game.count_item(str(k))
+			need_txt += "%s %d/%d%s   " % [
+				Game.item_def(k).name,
+				available,
+				required,
+				"" if available >= required else " (brak)",
+			]
 		var can_make := Game.can_craft(recipe)
-		b.text = "%s\nSkładniki: %s" % [def.name, need_txt]
+		b.text = "%s\nKliknij, aby wytworzyć · %s" % [def.name, need_txt]
 		b.custom_minimum_size = Vector2(0, 62)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

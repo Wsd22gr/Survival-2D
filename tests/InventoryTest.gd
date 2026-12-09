@@ -69,6 +69,19 @@ func _run_tests() -> void:
 	for recipe_data in game.RECIPES:
 		new_recipe_ids.append(str(recipe_data.id))
 	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew") and new_recipe_ids.has("mine_cart") and new_recipe_ids.has("sakura_katana") and new_recipe_ids.has("ronin_armor"), "Nowe przedmioty powinny mieć receptury craftingu.")
+	var katana_recipe: Dictionary = {}
+	for recipe_data in game.RECIPES:
+		if str(recipe_data.id) == "sakura_katana":
+			katana_recipe = recipe_data
+			break
+	_check(not katana_recipe.is_empty(), "Receptura katany powinna być dostępna.")
+	game._reset_inventory()
+	game.inventory[0] = {"id": "iron", "count": 4}
+	game.inventory[1] = {"id": "leather", "count": 1}
+	game.inventory[2] = {"id": "sakura_petal", "count": 2}
+	_check(game.can_craft(katana_recipe), "Wymagane składniki powinny odblokować crafting katany.")
+	_check(game.craft(katana_recipe), "Kliknięcie receptury z kompletem składników powinno wytworzyć katanę.")
+	_check(game.count_item("sakura_katana") == 1, "Wytworzona katana powinna trafić do ekwipunku.")
 	game._reset_inventory()
 	game.inventory[0] = {"id": "cactus_fruit", "count": 1}
 	game.selected_hotbar = 0
@@ -98,6 +111,16 @@ func _run_tests() -> void:
 			found_samurai = true
 			break
 	_check(found_samurai, "W biomie sakury powinny pojawiać się samuraje.")
+	var samurai: Variant = load("res://scripts/Enemy.gd").new()
+	samurai.setup("samurai", 20, {}, false)
+	var samurai_drops: Array = samurai._roll_drops()
+	var drops_petals := false
+	for drop in samurai_drops:
+		if str(drop.get("id", "")) == "sakura_petal":
+			drops_petals = true
+			break
+	_check(drops_petals, "Samuraje powinni zawsze upuszczać płatki potrzebne do katany.")
+	samurai.free()
 	var boss: Variant = load("res://scripts/Enemy.gd").new()
 	boss.setup("boss", 56, {}, true)
 	_check(boss.max_hp >= 520.0 and boss.damage >= 34, "Boss powinien mieć podwyższoną wytrzymałość i obrażenia.")
@@ -194,7 +217,12 @@ func _run_tests() -> void:
 	game.inventory[0] = {"id": "wood", "count": 6}
 	for i in range(1, game.INV_SIZE):
 		game.inventory[i] = {"id": "filler_%d" % i, "count": 1}
-	var recipe: Dictionary = game.RECIPES[0]
+	var recipe: Dictionary = {}
+	for recipe_data in game.RECIPES:
+		if str(recipe_data.id) == "wood_sword":
+			recipe = recipe_data
+			break
+	_check(not recipe.is_empty(), "Podstawowa receptura drewnianego miecza powinna być dostępna.")
 	_check(not game.can_craft(recipe), "Crafting powinien być zablokowany bez miejsca na wynik.")
 	_check(not game.craft(recipe), "Crafting przy pełnym plecaku nie powinien się udać.")
 	_check(game.count_item("wood") == 6, "Nieudany crafting nie może zużyć składników.")
