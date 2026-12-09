@@ -34,7 +34,7 @@ func setup(id: String, n: int, ent: Dictionary = {}) -> void:
 	glint.position = Vector2(-3, -5)
 	glint.color = Game.item_def(id).color.lightened(0.62)
 	icon_root.add_child(glint)
-	if id in ["crystal_shard", "dragon_scale", "ancient_coin"]:
+	if id in ["crystal_shard", "moonstone", "dragon_scale", "ancient_coin"]:
 		var sparkle := Polygon2D.new()
 		sparkle.polygon = PackedVector2Array([
 			Vector2(0, -5), Vector2(1.5, -1.5), Vector2(5, 0),
@@ -69,6 +69,11 @@ func _icon_points(id: String) -> PackedVector2Array:
 	match id:
 		"ancient_coin":
 			return _circle_points(6.0, 10)
+		"moonstone":
+			return PackedVector2Array([
+				Vector2(0, -9), Vector2(6, -3), Vector2(4, 5),
+				Vector2(0, 8), Vector2(-5, 4), Vector2(-6, -4),
+			])
 		"herb", "glow_mushroom":
 			return PackedVector2Array([
 				Vector2(0, 7), Vector2(-4, 2), Vector2(-5, -3),
@@ -80,6 +85,16 @@ func _icon_points(id: String) -> PackedVector2Array:
 				Vector2(-7, -2), Vector2(-4, -6), Vector2(1, -5),
 				Vector2(6, -2), Vector2(6, 3), Vector2(2, 7),
 				Vector2(-4, 6), Vector2(-7, 2),
+			])
+		"cactus_fruit":
+			return PackedVector2Array([
+				Vector2(-6, -5), Vector2(0, -8), Vector2(6, -4),
+				Vector2(7, 3), Vector2(2, 7), Vector2(-4, 6), Vector2(-7, 1),
+			])
+		"mushroom_stew":
+			return PackedVector2Array([
+				Vector2(-8, -3), Vector2(8, -3), Vector2(6, 5),
+				Vector2(3, 8), Vector2(-4, 8), Vector2(-7, 5),
 			])
 	return PackedVector2Array([
 		Vector2(0, -8), Vector2(6, -3), Vector2(5, 4),

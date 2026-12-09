@@ -39,6 +39,9 @@ func _draw() -> void:
 			draw_line(Vector2(12, 5), Vector2(12, 18), tint.lightened(0.45), 1.0)
 		"crystal_shard":
 			_draw_crystal(center, tint)
+		"moonstone":
+			_draw_crystal(center, tint)
+			draw_arc(center, 9.0, -0.8, 2.4, 16, tint.lightened(0.35), 1.4)
 		"ancient_coin":
 			draw_circle(center, 8.0, tint)
 			draw_circle(center, 5.5, Color(0.58, 0.34, 0.11))
@@ -69,9 +72,21 @@ func _draw() -> void:
 			draw_circle(Vector2(18, 7), 2.4, Color(0.91, 0.85, 0.7))
 			draw_circle(Vector2(21, 5), 1.5, Color(0.91, 0.85, 0.7))
 			draw_circle(Vector2(10, 10), 2.0, tint.lightened(0.25))
-		"leather_armor", "iron_armor", "steel_armor":
+		"cactus_fruit":
+			draw_colored_polygon(PackedVector2Array([Vector2(7, 8), Vector2(13, 5), Vector2(18, 9), Vector2(18, 15), Vector2(13, 19), Vector2(7, 16), Vector2(5, 12)]), tint)
+			draw_line(Vector2(9, 8), Vector2(8, 6), Color(0.32, 0.65, 0.25), 2.0)
+			draw_line(Vector2(15, 8), Vector2(17, 6), Color(0.32, 0.65, 0.25), 2.0)
+			draw_circle(Vector2(10, 11), 1.2, tint.lightened(0.42))
+		"mushroom_stew":
+			draw_colored_polygon(PackedVector2Array([Vector2(4, 10), Vector2(20, 10), Vector2(18, 18), Vector2(15, 21), Vector2(8, 21), Vector2(5, 18)]), Color(0.7, 0.72, 0.75))
+			draw_arc(Vector2(12, 10), 8.0, 0.0, PI, 16, tint, 4.0)
+			draw_circle(Vector2(9, 9), 2.0, Color(0.89, 0.72, 0.39))
+			draw_circle(Vector2(15, 8), 1.8, Color(0.55, 0.79, 0.55))
+		"leather_armor", "iron_armor", "steel_armor", "obsidian_armor":
 			draw_colored_polygon(PackedVector2Array([Vector2(5, 6), Vector2(9, 4), Vector2(12, 7), Vector2(15, 4), Vector2(19, 6), Vector2(17, 12), Vector2(16, 20), Vector2(8, 20), Vector2(7, 12)]), tint)
 			draw_line(Vector2(12, 8), Vector2(12, 18), tint.lightened(0.42), 1.2)
+			if item_id == "obsidian_armor":
+				draw_line(Vector2(7, 10), Vector2(17, 16), Color(0.71, 0.53, 0.96), 1.0)
 		"bow", "iron_bow":
 			draw_line(Vector2(17, 4), Vector2(8, 12), tint.lightened(0.22), 2.0)
 			draw_line(Vector2(8, 12), Vector2(17, 20), tint.lightened(0.22), 2.0)
@@ -79,6 +94,11 @@ func _draw() -> void:
 		"iron_axe":
 			draw_line(Vector2(8, 20), Vector2(17, 5), Color(0.48, 0.29, 0.16), 3.0)
 			draw_colored_polygon(PackedVector2Array([Vector2(12, 4), Vector2(21, 7), Vector2(20, 13), Vector2(15, 11), Vector2(11, 9)]), tint)
+		"crystal_sword":
+			draw_line(Vector2(8, 18), Vector2(15, 8), Color(0.32, 0.42, 0.5), 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(13, 10), Vector2(15, 3), Vector2(19, 8), Vector2(17, 13)]), tint)
+			draw_line(Vector2(15, 5), Vector2(17, 10), Color(0.9, 1.0, 1.0), 1.2)
+			draw_line(Vector2(5, 16), Vector2(12, 20), Color(0.87, 0.73, 0.42), 2.0)
 		_:
 			if str(definition.get("type", "")) == "weapon":
 				draw_line(Vector2(7, 18), Vector2(17, 6), tint.lightened(0.28), 3.0)

@@ -57,6 +57,21 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hunger, hunger_before - 1.6), "Głód powinien spadać wolniej.")
 	_check(is_equal_approx(game.thirst, thirst_before - 2.0), "Pragnienie powinno spadać wolniej.")
 	game.seed_value = 41
+	for item_id in ["moonstone", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor"]:
+		_check(game.ITEMS.has(item_id), "%s powinien istnieć jako przedmiot w grze." % item_id)
+	_check(game.item_def("crystal_sword").damage > game.item_def("steel_sword").damage, "Kryształowy miecz powinien być ulepszeniem stalowego.")
+	_check(game.item_def("obsidian_armor").defense > game.item_def("steel_armor").defense, "Obsydianowa zbroja powinna zapewniać lepszą ochronę niż stalowa.")
+	var new_recipe_ids: Array[String] = []
+	for recipe_data in game.RECIPES:
+		new_recipe_ids.append(str(recipe_data.id))
+	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew"), "Nowe przedmioty powinny mieć receptury craftingu.")
+	game._reset_inventory()
+	game.inventory[0] = {"id": "cactus_fruit", "count": 1}
+	game.selected_hotbar = 0
+	game.hunger = 30.0
+	game.thirst = 30.0
+	game.use_selected()
+	_check(game.hunger == 44.0 and game.thirst == 54.0, "Owoc kaktusa powinien zaspokajać głód i pragnienie.")
 	_check(game.biome_at(500) == "cherry_samurai", "Przed startem walk z bossami powinien być dostępny biom sakury.")
 	_check(game.biome_colors("cherry_samurai").has("foliage"), "Biom sakury powinien definiować kolor kwitnących drzew.")
 	_check(game.FIRST_BOSS_TILES < 12000 and game.NEXT_BOSS_EVERY < 10000, "Bossy powinny pojawiać się częściej niż wcześniej.")
@@ -203,8 +218,10 @@ func _run_tests() -> void:
 	_check(game.load_game(), "Uszkodzony zapis główny powinien uruchomić odzyskiwanie z kopii.")
 	_check(is_equal_approx(game.hp, 67.0), "Kopia zapasowa powinna przywracać ostatni poprawny stan.")
 	var item_icon: Control = load("res://scripts/ItemIcon.gd").new()
-	item_icon.setup("crystal_shard")
 	root.add_child(item_icon)
+	for item_id in ["moonstone", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor"]:
+		item_icon.setup(item_id)
+		await process_frame
 	await process_frame
 	_check(item_icon.custom_minimum_size == Vector2(24, 24), "Przedmioty powinny mieć własną ikonę graficzną.")
 	item_icon.queue_free()

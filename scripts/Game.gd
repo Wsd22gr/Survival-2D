@@ -19,9 +19,12 @@ const ITEMS := {
 	"leather": {"name": "Skóra", "type": "resource", "color": Color(0.62, 0.42, 0.22)},
 	"dragon_scale": {"name": "Smocza łuska", "type": "resource", "color": Color(0.68, 0.19, 0.12)},
 	"crystal_shard": {"name": "Kryształ", "type": "resource", "color": Color(0.31, 0.82, 0.96)},
+	"moonstone": {"name": "Kamień księżycowy", "type": "resource", "color": Color(0.65, 0.55, 0.95)},
 	"ancient_coin": {"name": "Starożytna moneta", "type": "resource", "color": Color(0.94, 0.71, 0.25)},
 	"meat": {"name": "Mięso", "type": "food", "hunger": 28, "thirst": 0, "hp": 4, "color": Color(0.75, 0.22, 0.18)},
 	"cooked_meat": {"name": "Pieczone mięso", "type": "food", "hunger": 42, "thirst": 0, "hp": 10, "color": Color(0.69, 0.31, 0.16)},
+	"cactus_fruit": {"name": "Owoc kaktusa", "type": "food", "hunger": 14, "thirst": 24, "hp": 5, "color": Color(0.91, 0.34, 0.19)},
+	"mushroom_stew": {"name": "Zupa grzybowa", "type": "food", "hunger": 48, "thirst": 10, "hp": 34, "color": Color(0.76, 0.48, 0.23)},
 	"water": {"name": "Woda", "type": "drink", "hunger": 0, "thirst": 35, "hp": 2, "color": Color(0.25, 0.55, 0.95)},
 	"herb": {"name": "Zioło", "type": "food", "hunger": 6, "thirst": 4, "hp": 18, "color": Color(0.25, 0.7, 0.28)},
 	"glow_mushroom": {"name": "Świecący grzyb", "type": "food", "hunger": 10, "thirst": 12, "hp": 14, "color": Color(0.35, 0.88, 0.72)},
@@ -32,11 +35,13 @@ const ITEMS := {
 	"iron_axe": {"name": "Żelazny topór", "type": "weapon", "ranged": false, "power": 24, "damage": 28, "color": Color(0.66, 0.72, 0.8)},
 	"iron_sword": {"name": "Żelazny miecz", "type": "weapon", "ranged": false, "power": 20, "damage": 24, "color": Color(0.8, 0.82, 0.9)},
 	"steel_sword": {"name": "Stalowy miecz", "type": "weapon", "ranged": false, "power": 34, "damage": 40, "color": Color(0.55, 0.6, 0.75)},
+	"crystal_sword": {"name": "Kryształowy miecz", "type": "weapon", "ranged": false, "power": 38, "damage": 45, "color": Color(0.37, 0.86, 0.98)},
 	"bow": {"name": "Łuk", "type": "weapon", "ranged": true, "power": 12, "damage": 12, "color": Color(0.6, 0.38, 0.18)},
 	"iron_bow": {"name": "Żelazny łuk", "type": "weapon", "ranged": true, "power": 26, "damage": 22, "color": Color(0.7, 0.72, 0.8)},
 	"leather_armor": {"name": "Skórzana zbroja", "type": "armor", "power": 7, "defense": 5, "color": Color(0.55, 0.35, 0.18)},
 	"iron_armor": {"name": "Żelazna zbroja", "type": "armor", "power": 18, "defense": 12, "color": Color(0.65, 0.67, 0.75)},
 	"steel_armor": {"name": "Stalowa zbroja", "type": "armor", "power": 30, "defense": 20, "color": Color(0.4, 0.45, 0.58)},
+	"obsidian_armor": {"name": "Obsydianowa zbroja", "type": "armor", "power": 36, "defense": 25, "color": Color(0.28, 0.2, 0.42)},
 	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "color": Color(0.95, 0.35, 0.15)},
 	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
 	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
@@ -48,14 +53,17 @@ const RECIPES := [
 	{"id": "iron_sword", "need": {"wood": 3, "iron": 4}},
 	{"id": "iron_axe", "need": {"wood": 3, "iron": 5}},
 	{"id": "steel_sword", "need": {"wood": 2, "iron": 8, "stone": 3}},
+	{"id": "crystal_sword", "need": {"iron": 5, "crystal_shard": 4, "moonstone": 1}},
 	{"id": "bow", "need": {"wood": 4, "leather": 2}},
 	{"id": "iron_bow", "need": {"wood": 3, "iron": 3, "leather": 2}},
 	{"id": "leather_armor", "need": {"leather": 6}},
 	{"id": "iron_armor", "need": {"leather": 4, "iron": 6}},
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
+	{"id": "obsidian_armor", "need": {"iron": 8, "crystal_shard": 4, "dragon_scale": 3}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
 	{"id": "elixir", "need": {"glow_mushroom": 2, "crystal_shard": 1, "water": 1}},
 	{"id": "cooked_meat", "need": {"meat": 2, "wood": 1}},
+	{"id": "mushroom_stew", "need": {"glow_mushroom": 2, "cooked_meat": 1, "water": 1}},
 	{"id": "mossy_block", "need": {"stone": 2, "herb": 1}},
 	{"id": "wood_block", "need": {"wood": 2}},
 	{"id": "stone_block", "need": {"stone": 2}},
@@ -611,6 +619,8 @@ func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> 
 	if layer > 0:
 		if rng.randf() < 0.035:
 			return "ancient_coin"
+		if rng.randf() < 0.07:
+			return "moonstone"
 		return ["stone", "iron", "glow_mushroom", "crystal_shard", "herb"][rng.randi_range(0, 4)]
 	if biome == "volcanic" and rng.randf() < 0.025:
 		return "dragon_scale"
@@ -618,7 +628,9 @@ func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> 
 		"forest":
 			return ["wood", "berries", "herb", "meat"][rng.randi_range(0, 3)]
 		"desert":
-			return ["stone", "water", "herb", "ancient_coin"][rng.randi_range(0, 3)]
+			if rng.randf() < 0.035:
+				return "ancient_coin"
+			return ["stone", "water", "herb", "cactus_fruit"][rng.randi_range(0, 3)]
 		"swamp":
 			return ["herb", "glow_mushroom", "water", "berries"][rng.randi_range(0, 3)]
 		"snow":

@@ -452,6 +452,8 @@ func _roll_drops() -> Array:
 			out.append({"id": "stone", "count": rng.randi_range(1, 3)})
 			if rng.randf() < 0.35:
 				out.append({"id": "crystal_shard", "count": 1})
+			if rng.randf() < 0.12:
+				out.append({"id": "moonstone", "count": 1})
 			if rng.randf() < 0.35:
 				out.append({"id": "potion", "count": 1})
 		"wraith":
@@ -459,6 +461,8 @@ func _roll_drops() -> Array:
 			out.append({"id": "iron", "count": rng.randi_range(1, 3)})
 			if rng.randf() < 0.4:
 				out.append({"id": "crystal_shard", "count": 1})
+			if rng.randf() < 0.18:
+				out.append({"id": "moonstone", "count": 1})
 		"dragon":
 			out.append({"id": "dragon_scale", "count": rng.randi_range(1, 3)})
 			out.append({"id": "meat", "count": rng.randi_range(2, 4)})
