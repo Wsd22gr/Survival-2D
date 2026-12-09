@@ -32,6 +32,9 @@ func _ready() -> void:
 	else:
 		var gy := Game.ground_height(0)
 		player.global_position = Vector2(40, gy - 48)
+	if Game.saved_vehicle_kind != "" and not player.restore_vehicle(Game.saved_vehicle_kind):
+		Game.log_message.emit("Nie udało się odtworzyć pojazdu z zapisu.")
+		Game.saved_vehicle_kind = ""
 	Game.player_died.connect(_on_death)
 	_stream_chunks(true)
 
@@ -276,6 +279,7 @@ func _fmt_drops(drops: Array) -> String:
 
 
 func _on_death() -> void:
+	player.restore_vehicle("")
 	player.global_position = Vector2(Game.checkpoint_x, Game.checkpoint_y)
 	player.velocity = Vector2.ZERO
 	Game.hp = Game.max_hp * 0.5
@@ -288,6 +292,7 @@ func _on_death() -> void:
 
 
 func restore_saved_world() -> void:
+	var restore_kind := Game.saved_vehicle_kind
 	for child in chunks_root.get_children():
 		child.free()
 	for child in entities_root.get_children():
@@ -295,6 +300,8 @@ func restore_saved_world() -> void:
 	loaded_chunks.clear()
 	player.global_position = Vector2(Game.player_x, Game.player_y)
 	player.velocity = Vector2.ZERO
+	if not player.restore_vehicle(restore_kind):
+		Game.log_message.emit("Nie udało się odtworzyć pojazdu z zapisu.")
 	_stream_chunks(true)
 	_check_bosses()
 
@@ -307,11 +314,50 @@ func spawn_loot(world_pos: Vector2, item_id: String, count: int) -> void:
 
 
 func deploy_vehicle(item_id: String) -> bool:
-	if item_id != "mine_cart" or player.get("mounted_vehicle") != null:
+	if player.mounted_vehicle != null:
+		Game.log_message.emit("Najpierw wyląduj lub wysiądź z obecnego pojazdu.")
 		return false
-	if player.global_position.y <= Game.ground_height_at(player.global_position.x) + 80.0:
-		return false
-	return player.mount_mine_cart()
+	var surface_y := Game.ground_height_at(player.global_position.x)
+	match item_id:
+		"mine_cart":
+			if player.global_position.y <= surface_y + 80.0:
+				Game.log_message.emit("Wózek można rozłożyć tylko w tunelu.")
+				return false
+			return player.mount_mine_cart()
+		"dragon_harness":
+			if Game.dragon_tamed:
+				if player.global_position.y > surface_y + 24.0:
+					Game.log_message.emit("Smok może wystartować tylko na powierzchni.")
+					return false
+				return player.mount_dragon()
+			var nearby_dragon: Node2D
+			var nearest_distance := 104.0
+			for entity in entities_root.get_children():
+				if not (entity is CharacterBody2D) or str(entity.get("etype")) != "dragon":
+					continue
+				var candidate := entity as Node2D
+				var distance := player.global_position.distance_to(candidate.global_position)
+				if distance < nearest_distance:
+					nearby_dragon = candidate
+					nearest_distance = distance
+			if nearby_dragon == null:
+				Game.log_message.emit("Podejdź do smoka, który został osłabiony, aby oswoić go.")
+				return false
+			if float(nearby_dragon.get("hp")) > float(nearby_dragon.get("max_hp")) * 0.35:
+				Game.log_message.emit("Smok jest zbyt silny. Osłab go, a potem użyj uprzęży ponownie.")
+				return false
+			var dragon_record: Dictionary = nearby_dragon.get("ent_ref")
+			dragon_record["alive"] = false
+			nearby_dragon.queue_free()
+			Game.dragon_tamed = true
+			Game.save_current_game()
+			return true
+		"biplane":
+			if player.global_position.y > surface_y + 24.0:
+				Game.log_message.emit("Dwupłatowiec można uruchomić tylko na powierzchni.")
+				return false
+			return player.mount_biplane()
+	return false
 
 
 func return_to_surface(target: CharacterBody2D) -> void:

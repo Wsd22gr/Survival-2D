@@ -151,6 +151,79 @@ func _run_tests() -> void:
 		_check(player.mounted_vehicle != null, "Po rozłożeniu wózka postać powinna wsiąść.")
 		player._try_interact()
 		_check(player.mounted_vehicle == null, "E powinno pozwolić wysiąść z wózka.")
+		player.invuln = 100.0
+		for entity in world.get_node("Entities").get_children():
+			if entity is CharacterBody2D and entity != player:
+				entity.set_physics_process(false)
+				entity.collision_layer = 0
+				for child in entity.get_children():
+					if child is Area2D:
+						child.monitoring = false
+		game.hp = game.max_hp
+		player.global_position = Vector2(player.global_position.x, game.ground_height_at(player.global_position.x) - 1.0)
+		player.velocity = Vector2.ZERO
+		var dragon_record := {"alive": true}
+		var dragon: Variant = load("res://scripts/Enemy.gd").new()
+		dragon.setup("dragon", 10, dragon_record, false)
+		dragon.position = player.global_position + Vector2(30.0, 0.0)
+		dragon.set_physics_process(false)
+		world.get_node("Entities").add_child(dragon)
+		await process_frame
+		dragon.hp = dragon.max_hp * 0.3
+		_check(world.deploy_vehicle("dragon_harness"), "Uprząż powinna oswoić bliskiego, osłabionego smoka.")
+		_check(game.dragon_tamed and not bool(dragon_record.alive), "Oswojenie powinno odblokować smoka i zapisać jego usunięcie ze świata.")
+		_check(world.deploy_vehicle("dragon_harness"), "Po oswojeniu uprząż powinna pozwolić dosiąść smoka.")
+		_check(player.vehicle_kind == "dragon" and player.flight_mode, "Oswojony smok powinien działać jako latający wierzchowiec.")
+		var takeoff_y := player.global_position.y
+		var takeoff_x := player.global_position.x
+		Input.action_press("climb_up")
+		Input.action_press("move_right")
+		for _frame in 45:
+			await physics_frame
+		Input.action_release("climb_up")
+		Input.action_release("move_right")
+		_check(player.global_position.y < takeoff_y - 20.0, "Smok powinien reagować na sterowanie wysokością.")
+		_check(player.global_position.x > takeoff_x + 20.0, "Smok powinien reagować na sterowanie poziomym.")
+		_check(player.vehicle_kind == "dragon", "Sterowanie lotem nie powinno przypadkowo zsiadać ze smoka.")
+		_check(game.save_current_game(), "Zapis podczas lotu powinien się udać.")
+		game.dragon_tamed = false
+		game.saved_vehicle_kind = ""
+		_check(game.load_game(), "Oswojenie smoka i lot powinny być możliwe do wczytania.")
+		_check(game.dragon_tamed and game.saved_vehicle_kind == "dragon", "Wczytanie powinno zachować oswojenie i aktywny lot.")
+		world.restore_saved_world()
+		_check(player.vehicle_kind == "dragon" and player.flight_mode, "Wczytanie powinno ponownie dosadzić gracza na smoka.")
+		player._try_interact()
+		_check(player.landing_mode, "E powinno rozpocząć bezpieczne lądowanie smoka.")
+		for _frame in 150:
+			if player.mounted_vehicle == null:
+				break
+			await physics_frame
+		_check(player.mounted_vehicle == null, "E powinno pozwolić zsiąść ze smoka.")
+		player.global_position = Vector2(player.global_position.x, game.ground_height_at(player.global_position.x) - 1.0)
+		player.velocity = Vector2.ZERO
+		_check(world.deploy_vehicle("biplane"), "Dwupłatowiec powinien dać się uruchomić na powierzchni.")
+		_check(player.vehicle_kind == "biplane" and player.flight_mode, "Dwupłatowiec powinien zapewniać sterowany lot.")
+		var plane_takeoff_x := player.global_position.x
+		var plane_takeoff_y := player.global_position.y
+		Input.action_press("climb_up")
+		Input.action_press("move_left")
+		for _frame in 45:
+			await physics_frame
+		Input.action_release("climb_up")
+		Input.action_release("move_left")
+		_check(player.global_position.x < plane_takeoff_x - 20.0 and player.global_position.y < plane_takeoff_y - 20.0, "Dwupłatowiec powinien reagować na sterowanie lotem.")
+		_check(game.save_current_game(), "Lot dwupłatowcem powinien dać się zapisać.")
+		game.saved_vehicle_kind = ""
+		_check(game.load_game(), "Zapis dwupłatowca powinien dać się wczytać.")
+		world.restore_saved_world()
+		_check(player.vehicle_kind == "biplane" and player.flight_mode, "Wczytanie powinno odtworzyć aktywny dwupłatowiec.")
+		player._try_interact()
+		_check(player.landing_mode, "E powinno rozpocząć bezpieczne lądowanie dwupłatowca.")
+		for _frame in 150:
+			if player.mounted_vehicle == null:
+				break
+			await physics_frame
+		_check(player.mounted_vehicle == null and not player.flight_mode, "E powinno pozwolić wylądować i zsiąść z dwupłatowca.")
 
 	world.queue_free()
 	if owns_game:

@@ -23,6 +23,8 @@ func _run_tests() -> void:
 	var original_level: int = game.level
 	var original_hunger: float = game.hunger
 	var original_thirst: float = game.thirst
+	var original_dragon_tamed: bool = game.dragon_tamed
+	var original_vehicle_kind: String = game.saved_vehicle_kind
 
 	game._reset_inventory()
 	game.inventory[0] = {"id": "wood_sword", "count": 1}
@@ -60,7 +62,7 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hunger, hunger_before - 1.6), "Głód powinien spadać wolniej.")
 	_check(is_equal_approx(game.thirst, thirst_before - 2.0), "Pragnienie powinno spadać wolniej.")
 	game.seed_value = 41
-	for item_id in ["moonstone", "sakura_petal", "fire_core", "frost_heart", "storm_essence", "venom_sac", "shadow_essence", "cactus_fruit", "mushroom_stew", "crystal_sword", "fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
+	for item_id in ["moonstone", "sakura_petal", "fire_core", "frost_heart", "storm_essence", "venom_sac", "shadow_essence", "cactus_fruit", "mushroom_stew", "crystal_sword", "fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart", "dragon_harness", "biplane"]:
 		_check(game.ITEMS.has(item_id), "%s powinien istnieć jako przedmiot w grze." % item_id)
 	_check(game.item_def("crystal_sword").damage > game.item_def("steel_sword").damage, "Kryształowy miecz powinien być ulepszeniem stalowego.")
 	_check(game.item_def("obsidian_armor").defense > game.item_def("steel_armor").defense, "Obsydianowa zbroja powinna zapewniać lepszą ochronę niż stalowa.")
@@ -73,6 +75,7 @@ func _run_tests() -> void:
 			elemental_recipe_ids.append(str(recipe_data.id))
 	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew") and new_recipe_ids.has("mine_cart") and new_recipe_ids.has("sakura_katana") and new_recipe_ids.has("ronin_armor"), "Nowe przedmioty powinny mieć receptury craftingu.")
 	_check(elemental_recipe_ids.size() == 5, "Każdy miecz żywiołów powinien mieć działającą recepturę craftingu.")
+	_check(new_recipe_ids.has("dragon_harness") and new_recipe_ids.has("biplane"), "Uprząż smoka i dwupłatowiec powinny mieć przepisy craftingu.")
 	game.equipped_weapon = "storm_sword"
 	_check(game.player_attack_element() == "storm" and game.player_attack_range() == 50.0 and game.player_attack_cooldown() < 0.38, "Miecz burzy powinien zmieniać żywioł, zasięg i szybkość ataku.")
 	game.equipped_weapon = "wood_sword"
@@ -261,8 +264,12 @@ func _run_tests() -> void:
 	game.checkpoint_x = 1600.0
 	game.checkpoint_y = 300.0
 	game.hp = 67.0
+	game.dragon_tamed = true
+	game.saved_vehicle_kind = "dragon"
 	_check(game.save_game(3210.0, 420.0), "Zapis powinien zostać utworzony.")
 	game.hp = 1.0
+	game.dragon_tamed = false
+	game.saved_vehicle_kind = ""
 	game.inventory[5] = null
 	game.chunk_states.clear()
 	game.structures.clear()
@@ -272,6 +279,7 @@ func _run_tests() -> void:
 	_check(game.count_item("crystal_shard") == 3, "Zapis powinien przywracać ekwipunek.")
 	_check(game.chunk_states.has("12") and game.structures.get("7:9") == "mossy_block", "Zapis powinien przywracać stan mapy i konstrukcje.")
 	_check(game.checkpoint_x == 1600.0 and game.checkpoint_y == 300.0, "Zapis powinien przywracać checkpoint.")
+	_check(game.dragon_tamed and game.saved_vehicle_kind == "dragon", "Zapis powinien zachować oswojenie smoka i aktywny wierzchowiec.")
 	_check(game.last_saved_at != "", "Zapis powinien przechowywać datę i godzinę.")
 	game.save_game(game.player_x, game.player_y)
 	var corrupt_save := FileAccess.open(game.SAVE_PATH, FileAccess.WRITE)
@@ -282,7 +290,7 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hp, 67.0), "Kopia zapasowa powinna przywracać ostatni poprawny stan.")
 	var item_icon: Control = load("res://scripts/ItemIcon.gd").new()
 	root.add_child(item_icon)
-	for item_id in ["moonstone", "sakura_petal", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
+	for item_id in ["moonstone", "sakura_petal", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart", "dragon_harness", "biplane"]:
 		item_icon.setup(item_id)
 		await process_frame
 	await process_frame
@@ -299,6 +307,8 @@ func _run_tests() -> void:
 	game.level = original_level
 	game.hunger = original_hunger
 	game.thirst = original_thirst
+	game.dragon_tamed = original_dragon_tamed
+	game.saved_vehicle_kind = original_vehicle_kind
 	if failures > 0:
 		quit(1)
 	else:

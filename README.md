@@ -8,7 +8,7 @@ Survival 2D to jednoosobowa gra survivalowa 2D z widokiem z boku, proceduralnie 
 2. Otwórz `project.godot` w Godot albo zaimportuj ten katalog jako projekt.
 3. Uruchom projekt klawiszem **F5** lub przyciskiem ▶. Otworzy się menu główne, z którego można kontynuować zapis albo rozpocząć nową grę.
 
-Zapis gry jest przechowywany lokalnie w `user://survival_save.json`, a poprzednia poprawna wersja jest chroniona w `user://survival_save.bak`. Zapis obejmuje pozycję, zdrowie, głód i pragnienie, poziom, broń i zbroję, ekwipunek, odkryte fragmenty świata, stan skrzyń i potworów, bossów, checkpoint oraz konstrukcje. Plik zawiera też datę zapisu i poziom; przy błędnym JSON-ie gra próbuje odzyskać dane z kopii zapasowej zamiast ją nadpisywać.
+Zapis gry jest przechowywany lokalnie w `user://survival_save.json`, a poprzednia poprawna wersja jest chroniona w `user://survival_save.bak`. Zapis obejmuje pozycję, zdrowie, głód i pragnienie, poziom, broń i zbroję, ekwipunek, oswojenie smoka i aktualnie używany pojazd, odkryte fragmenty świata, stan skrzyń i potworów, bossów, checkpoint oraz konstrukcje. Plik zawiera też datę zapisu i poziom; przy błędnym JSON-ie gra próbuje odzyskać dane z kopii zapasowej zamiast ją nadpisywać.
 
 Zapis wykonuje się automatycznie co kilka sekund i po aktywacji checkpointu. W menu pauzy można również zapisać albo wczytać stan ręcznie.
 
@@ -16,15 +16,15 @@ Zapis wykonuje się automatycznie co kilka sekund i po aktywacji checkpointu. W 
 
 | Klawisz | Działanie |
 | --- | --- |
-| **A / D** lub **← / →** | Ruch |
+| **A / D** lub **← / →** | Ruch; podczas lotu sterowanie poziome |
 | **Spacja** | Skok |
-| **W / S** lub **↑ / ↓** | Wspinaj się w górę lub w dół po drabinie |
+| **W / S** lub **↑ / ↓** | Wspinaj się po drabinie; podczas lotu zmieniaj wysokość |
 | **J** lub **lewy przycisk myszy** | Atak wręcz; wyposażony łuk wystrzeliwuje strzałę |
 | **F** | Strzał z wyposażonego łuku |
 | **C** | Otwórz listę craftingu; kliknij recepturę, aby ją wytworzyć |
-| **E** | Otwórz skrzynię, zapisz punkt kontrolny lub wejdź na drabinę; w jaskini poza zasięgiem obiektów wraca na powierzchnię |
+| **E** | Otwórz skrzynię, zapisz punkt lub użyj drabiny; w locie rozpocznij lądowanie |
 | **1–8** | Wybierz przedmiot na pasku szybkiego dostępu |
-| **Q** | Użyj wybranego jedzenia/mikstury albo załóż wybraną zbroję |
+| **Q** | Użyj jedzenia/mikstury, załóż zbroję lub uruchom wybrany pojazd |
 | **I** | Ekwipunek |
 | **C** | Rzemiosło |
 | **G** | Postaw wybrany drewniany, kamienny lub omszały blok |
@@ -52,9 +52,9 @@ Menu główne umożliwia kontynuowanie zapisu, rozpoczęcie nowej gry z potwierd
 
 ## Walka, łupy i budowanie
 
-Potwory mają własne zdrowie, moc, obrażenia i łupy, a ich wytrzymałość i siła rosną wraz z odległością od początku świata. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony, zjawy i rzadkie smoki w biomie wulkanicznym. Smok szybuje nad ziemią, macha skrzydłami, zieje ogniem i upuszcza smocze łuski. Stworzenia mają odrębne sylwetki i detale, a ich ruch, skrzydła, ogony, ataki i otrzymywanie obrażeń są animowane. Gracz ma animacje chodzenia, wspinaczki, skoku, spadania, lądowania, obrażeń i odrodzenia; kamera płynnie wyprzedza ruch i lekko reaguje na uderzenia. Jeśli postać utknie na niskiej przeszkodzie, sterowanie automatycznie próbuje bezpiecznie wejść na nią lub przeskoczyć.
+Potwory mają własne zdrowie, moc, obrażenia i łupy, a ich wytrzymałość i siła rosną wraz z odległością od początku świata. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony, zjawy i rzadkie smoki w biomie wulkanicznym. Smok szybuje nad ziemią, macha skrzydłami, zieje ogniem i upuszcza smocze łuski. Osłab smoka do 35% zdrowia lub mniej, podejdź blisko i użyj **Q** z wybraną uprzężą, aby go oswoić; ponowne użycie uprzęży przywoła wierzchowca. Podczas lotu **A/D** steruje poziomo, **W/S** wznoszeniem i opadaniem, a **E** rozpoczyna automatyczne lądowanie na powierzchni pod postacią. Smok może latać do 300 pikseli nad terenem; postęp oswajania i lot w toku są zapisywane. Dwupłatowiec craftuje się z drewna, żelaza i skóry; po jego uruchomieniu obowiązują te same sterowania lotem. Stworzenia mają odrębne sylwetki i detale, a ich ruch, skrzydła, ogony, ataki i otrzymywanie obrażeń są animowane. Gracz ma animacje chodzenia, wspinaczki, skoku, spadania, lądowania, obrażeń i odrodzenia; kamera płynnie wyprzedza ruch i lekko reaguje na uderzenia. Jeśli postać utknie na niskiej przeszkodzie, sterowanie automatycznie próbuje bezpiecznie wejść na nią lub przeskoczyć.
 
-Zbieraj drewno, kamień, żelazo, skórę, kryształy, kamienie księżycowe, płatki sakury, grzyby, jagody i monety, aby wytwarzać broń, zbroje, jedzenie, eliksiry oraz bloki konstrukcyjne. Katana sakury wymaga 4 żelaza, 1 skóry i 2 płatków sakury; samuraje zawsze upuszczają 1–2 płatki. Wciśnij **C**, wybierz recepturę i kliknij ją, aby wytworzyć przedmiot; lista pokazuje posiadane i brakujące składniki, a kolor ramki oznacza rzadkość. Miecze ognia, lodu, burzy, jadu i cienia różnią się obrażeniami, szybkością i zasięgiem. Ogień i jad zadają obrażenia w czasie, lód spowalnia, burza zadaje większe obrażenia, a cień dodatkowo leczy. Ich specjalne materiały wypadają z pasujących przeciwników i są znajdowane w jaskiniach; rzadkie miecze mogą też trafić się w podziemnych skrzyniach. Inne receptury obejmują zupę grzybową, kryształowy miecz, obsydianową zbroję, zbroję ronina i wózek górniczy. Wybierz wózek i naciśnij **Q** w tunelu, aby nim jeździć; **E** pozwala wysiąść. Wózek przyspiesza podróż pod ziemią. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu świata.
+Zbieraj drewno, kamień, żelazo, skórę, kryształy, kamienie księżycowe, płatki sakury, grzyby, jagody i monety, aby wytwarzać broń, zbroje, jedzenie, eliksiry oraz bloki konstrukcyjne. Katana sakury wymaga 4 żelaza, 1 skóry i 2 płatków sakury; samuraje zawsze upuszczają 1–2 płatki. Wciśnij **C**, wybierz recepturę i kliknij ją, aby wytworzyć przedmiot; lista pokazuje posiadane i brakujące składniki, a kolor ramki oznacza rzadkość. Miecze ognia, lodu, burzy, jadu i cienia różnią się obrażeniami, szybkością i zasięgiem. Ogień i jad zadają obrażenia w czasie, lód spowalnia, burza zadaje większe obrażenia, a cień dodatkowo leczy. Ich specjalne materiały wypadają z pasujących przeciwników i są znajdowane w jaskiniach; rzadkie miecze mogą też trafić się w podziemnych skrzyniach. Uprząż smoka wymaga smoczych łusek, skóry i żelaza; dwupłatowiec — drewna, żelaza i skóry. Wózek górniczy można craftować i używać pod ziemią: **Q** wsiada, **E** wysiada. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu świata.
 
 ## Projekt
 

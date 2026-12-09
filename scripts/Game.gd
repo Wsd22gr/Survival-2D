@@ -57,6 +57,8 @@ const ITEMS := {
 	"sakura_katana": {"name": "Katana sakury", "type": "weapon", "ranged": false, "power": 44, "damage": 52, "color": Color(0.94, 0.47, 0.63)},
 	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "rarity": "legendary", "color": Color(0.95, 0.35, 0.15)},
 	"mine_cart": {"name": "Wózek górniczy", "type": "vehicle", "color": Color(0.58, 0.64, 0.68)},
+	"dragon_harness": {"name": "Uprząż smoczego jeźdźca", "type": "vehicle", "color": Color(0.76, 0.24, 0.16)},
+	"biplane": {"name": "Dwupłatowiec", "type": "vehicle", "color": Color(0.76, 0.58, 0.28)},
 	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
 	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
 	"mossy_block": {"name": "Omszały kamień", "type": "building", "color": Color(0.28, 0.42, 0.29)},
@@ -82,6 +84,8 @@ const RECIPES := [
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
 	{"id": "obsidian_armor", "need": {"iron": 8, "crystal_shard": 4, "dragon_scale": 3}},
 	{"id": "mine_cart", "need": {"wood": 8, "iron": 6, "stone": 4}},
+	{"id": "dragon_harness", "need": {"dragon_scale": 3, "leather": 4, "iron": 2}},
+	{"id": "biplane", "need": {"wood": 14, "iron": 8, "leather": 5}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
 	{"id": "elixir", "need": {"glow_mushroom": 2, "crystal_shard": 1, "water": 1}},
 	{"id": "cooked_meat", "need": {"meat": 2, "wood": 1}},
@@ -112,6 +116,8 @@ var player_x: float = 0.0
 var player_y: float = 0.0
 var checkpoint_x: float = 40.0
 var checkpoint_y: float = 200.0
+var dragon_tamed := false
+var saved_vehicle_kind := ""
 
 var chunk_states: Dictionary = {}
 var spawned_bosses: Dictionary = {}
@@ -332,10 +338,21 @@ func use_item_at(slot_index: int) -> void:
 		"vehicle":
 			var player := get_tree().get_first_node_in_group("player")
 			var world: Node = player.get_parent() if player else null
-			if world and world.has_method("deploy_vehicle") and world.deploy_vehicle(str(slot.id)):
-				log_message.emit("Wsiadłeś do wózka. E, aby z niego wysiąść.")
+			if world and world.has_method("deploy_vehicle"):
+				var already_tamed := dragon_tamed
+				if world.deploy_vehicle(str(slot.id)):
+					match str(slot.id):
+						"mine_cart":
+							log_message.emit("Wsiadłeś do wózka. E, aby wysiąść.")
+						"dragon_harness":
+							if already_tamed:
+								log_message.emit("Dosiadłeś smoka. W/S: wysokość, A/D: lot, E: lądowanie.")
+							else:
+								log_message.emit("Oswojono smoka! Użyj uprzęży ponownie, aby dosiąść.")
+						"biplane":
+							log_message.emit("Wsiadłeś do dwupłatowca. W/S: wysokość, A/D: lot, E: lądowanie.")
 			else:
-				log_message.emit("Wózka można użyć tylko w tunelach.")
+				log_message.emit("Pojazd można uruchomić tylko w świecie gry.")
 
 
 func is_item_equipped(id: String) -> bool:
@@ -804,6 +821,8 @@ func save_game(px: float, py: float, notify := false) -> bool:
 		"py": py,
 		"weapon": equipped_weapon,
 		"armor": equipped_armor,
+		"dragon_tamed": dragon_tamed,
+		"vehicle_kind": _active_vehicle_kind(),
 		"hotbar": selected_hotbar,
 		"inventory": inventory,
 		"chunks": chunk_states,
@@ -861,6 +880,16 @@ func save_current_game(notify := false) -> bool:
 	return save_game(player.global_position.x, player.global_position.y, notify)
 
 
+func _active_vehicle_kind() -> String:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return saved_vehicle_kind
+	var current_kind: Variant = player.get("vehicle_kind")
+	if current_kind != null and str(current_kind) != "":
+		return str(current_kind)
+	return saved_vehicle_kind
+
+
 func load_game() -> bool:
 	var parsed := _read_save(SAVE_PATH)
 	var loaded_backup := false
@@ -884,6 +913,8 @@ func load_game() -> bool:
 	player_y = float(parsed.get("py", 200))
 	equipped_weapon = str(parsed.get("weapon", "wood_sword"))
 	equipped_armor = str(parsed.get("armor", ""))
+	dragon_tamed = bool(parsed.get("dragon_tamed", false))
+	saved_vehicle_kind = str(parsed.get("vehicle_kind", ""))
 	selected_hotbar = clampi(int(parsed.get("hotbar", 0)), 0, INV_SIZE - 1)
 	var inv = parsed.get("inventory", [])
 	_reset_inventory()
@@ -986,6 +1017,8 @@ func new_game() -> bool:
 	selected_hotbar = 0
 	equipped_weapon = "wood_sword"
 	equipped_armor = ""
+	dragon_tamed = false
+	saved_vehicle_kind = ""
 	chunk_states.clear()
 	spawned_bosses.clear()
 	structures.clear()

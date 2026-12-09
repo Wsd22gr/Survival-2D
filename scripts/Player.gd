@@ -6,6 +6,7 @@ const GRAVITY := 980.0
 const CLIMB_SPEED := 175.0
 const ArrowScript := preload("res://scripts/Arrow.gd")
 const MineCartScript := preload("res://scripts/MineCart.gd")
+const RideableScript := preload("res://scripts/Rideable.gd")
 
 var facing := 1
 var attack_cd := 0.0
@@ -34,6 +35,9 @@ var unstick_cooldown := 0.0
 var climbing := false
 var climb_ladder: CaveLadder
 var mounted_vehicle: Node2D
+var vehicle_kind := ""
+var flight_mode := false
+var landing_mode := false
 var dust_particles: CPUParticles2D
 var camera_tween: Tween
 var armor_body: ColorRect
@@ -280,45 +284,48 @@ func _physics_process(delta: float) -> void:
 				climbing = false
 				velocity = Vector2.ZERO
 	if not moved_on_ladder:
-		if is_on_floor():
-			coyote_time = 0.13
+		if flight_mode:
+			_physics_flight(delta, dir)
 		else:
-			coyote_time = maxf(0.0, coyote_time - delta)
-		if jump_pressed:
-			jump_buffer = 0.13
-		else:
-			jump_buffer = maxf(0.0, jump_buffer - delta)
-		if not is_on_floor():
-			velocity.y += GRAVITY * delta
-		if jump_buffer > 0.0 and coyote_time > 0.0:
-			velocity.y = JUMP
-			jump_buffer = 0.0
-			coyote_time = 0.0
-			_emit_dust(0.35)
-			Game.play_tone(520.0, 0.07)
-		if dir != 0.0:
-			facing = 1 if dir > 0.0 else -1
-			var movement_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
-			velocity.x = dir * movement_speed
-			vis.scale.x = float(facing)
-		else:
-			var braking_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
-			velocity.x = move_toward(velocity.x, 0.0, braking_speed * 6.0 * delta)
-		var previous_x := global_position.x
-		move_and_slide()
-		if dir != 0.0 and is_on_floor() and absf(global_position.x - previous_x) < 0.5:
-			blocked_move_time += delta
-			if blocked_move_time >= 0.16 and unstick_cooldown <= 0.0:
-				if not _try_step_up(dir):
-					velocity.y = JUMP * 0.65
+			if is_on_floor():
+				coyote_time = 0.13
+			else:
+				coyote_time = maxf(0.0, coyote_time - delta)
+			if jump_pressed:
+				jump_buffer = 0.13
+			else:
+				jump_buffer = maxf(0.0, jump_buffer - delta)
+			if not is_on_floor():
+				velocity.y += GRAVITY * delta
+			if jump_buffer > 0.0 and coyote_time > 0.0:
+				velocity.y = JUMP
+				jump_buffer = 0.0
+				coyote_time = 0.0
+				_emit_dust(0.35)
+				Game.play_tone(520.0, 0.07)
+			if dir != 0.0:
+				facing = 1 if dir > 0.0 else -1
+				var movement_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
+				velocity.x = dir * movement_speed
+				vis.scale.x = float(facing)
+			else:
+				var braking_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
+				velocity.x = move_toward(velocity.x, 0.0, braking_speed * 6.0 * delta)
+			var previous_x := global_position.x
+			move_and_slide()
+			if dir != 0.0 and is_on_floor() and absf(global_position.x - previous_x) < 0.5:
+				blocked_move_time += delta
+				if blocked_move_time >= 0.16 and unstick_cooldown <= 0.0:
+					if not _try_step_up(dir):
+						velocity.y = JUMP * 0.65
+					blocked_move_time = 0.0
+					unstick_cooldown = 0.45
+			else:
 				blocked_move_time = 0.0
-				unstick_cooldown = 0.45
-		else:
-			blocked_move_time = 0.0
-		var landed := not was_on_floor and is_on_floor()
-		if landed:
-			_emit_dust(0.95)
-			Game.play_tone(290.0, 0.09)
+			var landed := not was_on_floor and is_on_floor()
+			if landed:
+				_emit_dust(0.95)
+				Game.play_tone(290.0, 0.09)
 	walk_time += delta * absf(velocity.x) * 0.045
 	var body := armor_body
 	if climbing:
@@ -348,6 +355,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if flight_mode:
+		if event.is_action_pressed("interact"):
+			_begin_landing()
+		return
 	if event.is_action_pressed("attack"):
 		_try_attack()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -464,7 +475,10 @@ func _try_shoot() -> void:
 
 func _try_interact() -> void:
 	if mounted_vehicle != null:
-		dismount_mine_cart()
+		if flight_mode:
+			_begin_landing()
+		else:
+			dismount_vehicle()
 		return
 	if climbing and is_instance_valid(climb_ladder):
 		climb_ladder.exit_to_surface(self)
@@ -507,19 +521,110 @@ func mount_mine_cart() -> bool:
 	mounted_vehicle.position = Vector2(0.0, -2.0)
 	mounted_vehicle.z_index = -1
 	vis.add_child(mounted_vehicle)
+	vehicle_kind = "mine_cart"
+	flight_mode = false
 	left_leg.visible = false
 	right_leg.visible = false
+	Game.saved_vehicle_kind = vehicle_kind
 	return true
 
 
-func dismount_mine_cart() -> void:
+func mount_dragon() -> bool:
+	if mounted_vehicle != null or not Game.dragon_tamed:
+		return false
+	return _mount_flying_vehicle("dragon")
+
+
+func mount_biplane() -> bool:
+	if mounted_vehicle != null:
+		return false
+	return _mount_flying_vehicle("biplane")
+
+
+func _mount_flying_vehicle(kind: String) -> bool:
+	var mount: Node2D = RideableScript.new()
+	mount.setup(kind)
+	mount.name = "Mounted_%s" % kind.capitalize()
+	mount.position = Vector2(0.0, -5.0)
+	mount.z_index = -1
+	mounted_vehicle = mount
+	vis.add_child(mount)
+	vehicle_kind = kind
+	flight_mode = true
+	landing_mode = false
+	velocity = Vector2.ZERO
+	left_leg.visible = false
+	right_leg.visible = false
+	cam.zoom = Vector2(0.82, 0.82)
+	Game.saved_vehicle_kind = kind
+	Game.play_tone(420.0, 0.12)
+	return true
+
+
+func restore_vehicle(kind: String) -> bool:
+	_clear_mounted_vehicle()
+	if kind == "":
+		Game.saved_vehicle_kind = ""
+		return true
+	match kind:
+		"mine_cart":
+			return mount_mine_cart()
+		"dragon":
+			return mount_dragon()
+		"biplane":
+			return mount_biplane()
+	return false
+
+
+func dismount_vehicle() -> void:
+	if mounted_vehicle == null:
+		return
+	var was_flying := flight_mode
+	_clear_mounted_vehicle()
+	Game.saved_vehicle_kind = ""
+	Game.log_message.emit("Wylądowałeś i zsiadłeś z pojazdu." if was_flying else "Wysiadłeś z wózka.")
+	Game.save_current_game()
+
+
+func _clear_mounted_vehicle() -> void:
 	if mounted_vehicle == null:
 		return
 	mounted_vehicle.queue_free()
 	mounted_vehicle = null
+	vehicle_kind = ""
+	flight_mode = false
+	landing_mode = false
 	left_leg.visible = true
 	right_leg.visible = true
-	Game.log_message.emit("Wysiadłeś z wózka.")
+	cam.zoom = Vector2.ONE
+	velocity.y = 0.0
+
+
+func _physics_flight(delta: float, horizontal: float) -> void:
+	var vertical := 1.0 if landing_mode else Input.get_axis("climb_up", "climb_down")
+	var speed := 300.0 if vehicle_kind == "dragon" else 350.0
+	var acceleration := 680.0 if vehicle_kind == "dragon" else 520.0
+	velocity.x = move_toward(velocity.x, horizontal * speed, acceleration * delta)
+	velocity.y = move_toward(velocity.y, vertical * speed * 0.72, acceleration * delta)
+	if horizontal != 0.0:
+		facing = 1 if horizontal > 0.0 else -1
+		vis.scale.x = float(facing)
+	move_and_slide()
+	var surface_y := Game.ground_height_at(global_position.x)
+	if global_position.y < surface_y - 300.0:
+		global_position.y = surface_y - 300.0
+		velocity.y = maxf(0.0, velocity.y)
+	if is_on_floor() and (vertical > 0.0 or landing_mode):
+		_emit_dust(0.8)
+		Game.play_tone(290.0, 0.09)
+		dismount_vehicle()
+
+
+func _begin_landing() -> void:
+	if not flight_mode or landing_mode:
+		return
+	landing_mode = true
+	Game.log_message.emit("Schodzenie do lądowania. Steruj poziomo, aby wybrać miejsce.")
 
 
 func _try_step_up(direction: float) -> bool:

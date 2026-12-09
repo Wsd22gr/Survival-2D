@@ -121,6 +121,23 @@ func _draw() -> void:
 			draw_circle(Vector2(8, 19), 3.0, Color(0.15, 0.17, 0.2))
 			draw_circle(Vector2(17, 19), 3.0, Color(0.15, 0.17, 0.2))
 			draw_line(Vector2(4, 22), Vector2(21, 22), Color(0.7, 0.75, 0.79), 1.0)
+		"dragon_harness":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(5, 6), Vector2(12, 4), Vector2(19, 7),
+				Vector2(17, 18), Vector2(12, 21), Vector2(7, 17),
+			]), tint.darkened(0.18))
+			draw_line(Vector2(7, 8), Vector2(17, 16), Color(0.93, 0.73, 0.36), 2.0)
+			draw_line(Vector2(17, 8), Vector2(7, 16), Color(0.93, 0.73, 0.36), 2.0)
+			draw_rect(Rect2(10, 10, 5, 5), Color(0.9, 0.72, 0.31))
+		"biplane":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(3, 11), Vector2(18, 11), Vector2(21, 13),
+				Vector2(18, 15), Vector2(3, 15),
+			]), tint.darkened(0.12))
+			draw_line(Vector2(6, 7), Vector2(17, 7), tint.lightened(0.2), 3.0)
+			draw_line(Vector2(6, 18), Vector2(17, 18), tint, 3.0)
+			draw_line(Vector2(20, 8), Vector2(20, 18), Color(0.4, 0.46, 0.49), 1.5)
+			draw_line(Vector2(18, 13), Vector2(22, 13), Color(0.4, 0.46, 0.49), 1.5)
 		_:
 			if str(definition.get("type", "")) == "weapon":
 				draw_line(Vector2(7, 18), Vector2(17, 6), tint.lightened(0.28), 3.0)
