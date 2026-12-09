@@ -60,9 +60,9 @@ func interact() -> void:
 		return
 	var rng := Game.rng_for_chunk(chunk_index)
 	rng.randf()
-	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "berries", "bow", "cactus_fruit"]
+	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "berries", "bow", "cactus_fruit", "potion", "venom_sac"]
 	if int(ent_ref.get("layer", 0)) > 0:
-		pool.append_array(["glow_mushroom", "crystal_shard", "moonstone", "mushroom_stew"])
+		pool.append_array(["glow_mushroom", "crystal_shard", "moonstone", "mushroom_stew", "fire_core", "frost_heart", "storm_essence", "shadow_essence"])
 	if Game.biome_at(chunk_index * Game.CHUNK_TILES + int(ent_ref.get("tx", 0))) == "cherry_samurai":
 		pool.append_array(["sakura_petal", "sakura_katana", "ronin_armor"])
 	var n := rng.randi_range(2, 4)
@@ -80,6 +80,11 @@ func interact() -> void:
 	if int(ent_ref.get("layer", 0)) > 0 and rng.randf() < 0.06:
 		Game.add_item("crystal_sword", 1)
 		Game.log_message.emit("Skrzynia: Kryształowy miecz!")
+	if rng.randf() < 0.08 and int(ent_ref.get("layer", 0)) > 0:
+		var elemental_swords := ["fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword"]
+		var sword_id: String = elemental_swords[rng.randi_range(0, elemental_swords.size() - 1)]
+		Game.add_item(sword_id, 1)
+		Game.log_message.emit("Rzadki łup: %s!" % Game.item_def(sword_id).name)
 	Game.save_current_game()
 	queue_free()
 

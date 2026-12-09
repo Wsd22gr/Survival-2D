@@ -157,6 +157,7 @@ func _refresh_inv() -> void:
 	for recipe in Game.RECIPES:
 		var b := Button.new()
 		var def: Dictionary = Game.item_def(recipe.id)
+		var rarity: String = str(def.get("rarity", "uncommon" if str(def.get("type", "")) == "weapon" else "common"))
 		var need_txt := ""
 		for k in recipe.need.keys():
 			var required := int(recipe.need[k])
@@ -168,7 +169,7 @@ func _refresh_inv() -> void:
 				"" if available >= required else " (brak)",
 			]
 		var can_make := Game.can_craft(recipe)
-		b.text = "%s\nKliknij, aby wytworzyć · %s" % [def.name, need_txt]
+		b.text = "%s · %s\nSkładniki: %s" % [def.name, _rarity_label(rarity), need_txt]
 		b.custom_minimum_size = Vector2(0, 62)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -176,6 +177,12 @@ func _refresh_inv() -> void:
 		b.disabled = not can_make
 		b.tooltip_text = "Wytwórz: %s" % def.name
 		b.set_meta("item_icon", true)
+		b.set_meta("rarity_color", _rarity_color(rarity))
+		b.tooltip_text = "%s — %s%s" % [
+			def.name,
+			_rarity_label(rarity),
+			" · efekt: %s" % str(def.get("element", "")) if str(def.get("element", "")) != "" else "",
+		]
 		_style_card(b, can_make, def.color)
 		_add_item_icon(b, str(recipe.id), Vector2(7, 18))
 		var recipe_data: Dictionary = recipe
@@ -197,9 +204,23 @@ func _slot_button(i: int, is_hot: bool) -> Button:
 		var def: Dictionary = Game.item_def(str(s.id))
 		equipped = Game.is_item_equipped(str(s.id))
 		accent = def.color
+		var rarity: String = str(def.get("rarity", "uncommon" if str(def.get("type", "")) == "weapon" else "common"))
+		b.set_meta("rarity_color", _rarity_color(rarity))
 		var mark := " ★" if equipped else ""
 		b.text = "%d  %s\n×%d" % [i + 1, mark, int(s.count)] if is_hot else "%s%s\n×%d" % [def.name, mark, int(s.count)]
-		b.tooltip_text = "%s ×%d%s" % [def.name, int(s.count), " — założony" if equipped else ""]
+		var bonus_text := ""
+		if str(def.get("type", "")) == "weapon":
+			bonus_text = " · %d obrażeń · zasięg %d · %s" % [
+				int(def.get("damage", 8)),
+				int(def.get("attack_range", 38)),
+				"%d%% szybkości" % int(round(0.38 / float(def.get("cooldown", 0.38)) * 100.0)),
+			]
+			if str(def.get("element", "")) != "":
+				bonus_text += " · efekt: %s" % str(def.element)
+		b.tooltip_text = "%s ×%d%s%s" % [
+			def.name, int(s.count), bonus_text,
+			" — założony" if equipped else "",
+		]
 		b.set_meta("item_icon", true)
 		_add_item_icon(b, str(s.id), Vector2(5, 14))
 	var selected := i == Game.selected_hotbar
@@ -225,8 +246,9 @@ func _clear_children(container: Node) -> void:
 func _style_card(button: Button, highlighted: bool, accent: Color, selected := false) -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.09, 0.12, 0.14, 0.98).lerp(accent, 0.12)
-	normal.border_color = Color(0.96, 0.75, 0.34) if selected else accent.lightened(0.15) if highlighted else Color(0.22, 0.29, 0.31)
-	var border := 3 if selected or highlighted else 1
+	var rarity_color: Color = button.get_meta("rarity_color", Color(0.5, 0.55, 0.6))
+	normal.border_color = Color(0.96, 0.75, 0.34) if selected else rarity_color
+	var border := 3 if selected else 2 if highlighted else 1
 	normal.border_width_left = border
 	normal.border_width_top = border
 	normal.border_width_right = border
@@ -250,3 +272,33 @@ func _style_card(button: Button, highlighted: bool, accent: Color, selected := f
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	button.add_theme_color_override("font_pressed_color", Color.WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(0.55, 0.57, 0.56))
+
+
+func _rarity_color(rarity: String) -> Color:
+	match rarity:
+		"uncommon":
+			return Color(0.35, 0.82, 0.45)
+		"rare":
+			return Color(0.35, 0.68, 1.0)
+		"epic":
+			return Color(0.72, 0.42, 0.96)
+		"legendary":
+			return Color(1.0, 0.75, 0.24)
+		"mythic":
+			return Color(1.0, 0.32, 0.28)
+	return Color(0.58, 0.62, 0.67)
+
+
+func _rarity_label(rarity: String) -> String:
+	match rarity:
+		"uncommon":
+			return "Niezwykły"
+		"rare":
+			return "Rzadki"
+		"epic":
+			return "Epicki"
+		"legendary":
+			return "Legendarny"
+		"mythic":
+			return "Mityczny"
+	return "Zwykły"

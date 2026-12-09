@@ -39,6 +39,10 @@ func _draw() -> void:
 			draw_line(Vector2(12, 5), Vector2(12, 18), tint.lightened(0.45), 1.0)
 		"crystal_shard":
 			_draw_crystal(center, tint)
+		"fire_core", "frost_heart", "storm_essence", "venom_sac", "shadow_essence":
+			_draw_crystal(center, tint)
+			draw_circle(Vector2(15, 8), 2.2, tint.lightened(0.48))
+			draw_line(Vector2(7, 17), Vector2(16, 7), tint.lightened(0.24), 1.0)
 		"moonstone":
 			_draw_crystal(center, tint)
 			draw_arc(center, 9.0, -0.8, 2.4, 16, tint.lightened(0.35), 1.4)
@@ -99,11 +103,13 @@ func _draw() -> void:
 		"iron_axe":
 			draw_line(Vector2(8, 20), Vector2(17, 5), Color(0.48, 0.29, 0.16), 3.0)
 			draw_colored_polygon(PackedVector2Array([Vector2(12, 4), Vector2(21, 7), Vector2(20, 13), Vector2(15, 11), Vector2(11, 9)]), tint)
-		"crystal_sword":
+		"crystal_sword", "fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword":
 			draw_line(Vector2(8, 18), Vector2(15, 8), Color(0.32, 0.42, 0.5), 3.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(13, 10), Vector2(15, 3), Vector2(19, 8), Vector2(17, 13)]), tint)
-			draw_line(Vector2(15, 5), Vector2(17, 10), Color(0.9, 1.0, 1.0), 1.2)
+			draw_colored_polygon(PackedVector2Array([Vector2(13, 10), Vector2(16, 3), Vector2(19, 8), Vector2(17, 13)]), tint)
+			draw_line(Vector2(15, 5), Vector2(17, 10), tint.lightened(0.42), 1.2)
 			draw_line(Vector2(5, 16), Vector2(12, 20), Color(0.87, 0.73, 0.42), 2.0)
+			if item_id != "crystal_sword":
+				draw_arc(Vector2(14, 10), 8.0, -0.5, 1.6, 8, Color(tint.r, tint.g, tint.b, 0.72), 1.3)
 		"sakura_katana":
 			draw_line(Vector2(7, 19), Vector2(17, 5), Color(0.42, 0.32, 0.27), 3.0)
 			draw_line(Vector2(8, 16), Vector2(18, 3), tint.lightened(0.3), 2.0)

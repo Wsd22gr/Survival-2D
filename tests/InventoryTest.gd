@@ -60,15 +60,22 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hunger, hunger_before - 1.6), "Głód powinien spadać wolniej.")
 	_check(is_equal_approx(game.thirst, thirst_before - 2.0), "Pragnienie powinno spadać wolniej.")
 	game.seed_value = 41
-	for item_id in ["moonstone", "sakura_petal", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
+	for item_id in ["moonstone", "sakura_petal", "fire_core", "frost_heart", "storm_essence", "venom_sac", "shadow_essence", "cactus_fruit", "mushroom_stew", "crystal_sword", "fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
 		_check(game.ITEMS.has(item_id), "%s powinien istnieć jako przedmiot w grze." % item_id)
 	_check(game.item_def("crystal_sword").damage > game.item_def("steel_sword").damage, "Kryształowy miecz powinien być ulepszeniem stalowego.")
 	_check(game.item_def("obsidian_armor").defense > game.item_def("steel_armor").defense, "Obsydianowa zbroja powinna zapewniać lepszą ochronę niż stalowa.")
 	_check(game.item_def("sakura_katana").damage > game.item_def("steel_sword").damage, "Katana sakury powinna być silną bronią późniejszego etapu.")
+	var elemental_recipe_ids: Array[String] = []
 	var new_recipe_ids: Array[String] = []
 	for recipe_data in game.RECIPES:
 		new_recipe_ids.append(str(recipe_data.id))
+		if str(recipe_data.id) in ["fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword"]:
+			elemental_recipe_ids.append(str(recipe_data.id))
 	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew") and new_recipe_ids.has("mine_cart") and new_recipe_ids.has("sakura_katana") and new_recipe_ids.has("ronin_armor"), "Nowe przedmioty powinny mieć receptury craftingu.")
+	_check(elemental_recipe_ids.size() == 5, "Każdy miecz żywiołów powinien mieć działającą recepturę craftingu.")
+	game.equipped_weapon = "storm_sword"
+	_check(game.player_attack_element() == "storm" and game.player_attack_range() == 50.0 and game.player_attack_cooldown() < 0.38, "Miecz burzy powinien zmieniać żywioł, zasięg i szybkość ataku.")
+	game.equipped_weapon = "wood_sword"
 	var katana_recipe: Dictionary = {}
 	for recipe_data in game.RECIPES:
 		if str(recipe_data.id) == "sakura_katana":
@@ -127,6 +134,19 @@ func _run_tests() -> void:
 	_check(boss.bar_bg.size.x >= 96, "Boss powinien mieć większy pasek zdrowia.")
 	_check(boss.vis.get_child_count() >= 14, "Boss powinien zbudować zbroję, hełm i katanę.")
 	boss.free()
+	var elemental_enemy: Variant = load("res://scripts/Enemy.gd").new()
+	elemental_enemy.setup("slime", 0, {}, false)
+	root.add_child(elemental_enemy)
+	var hp_before_element: float = float(elemental_enemy.hp)
+	elemental_enemy.hit(18, 30, "ice")
+	_check(elemental_enemy.status_effect == "ice" and elemental_enemy.status_time > 0.0, "Miecz lodu powinien nakładać spowolnienie.")
+	elemental_enemy._tick_status_effect(3.0)
+	_check(elemental_enemy.status_effect == "", "Spowolnienie powinno wygasać po określonym czasie.")
+	elemental_enemy.hit(18, 30, "fire")
+	var hp_before_burn: float = float(elemental_enemy.hp)
+	elemental_enemy._tick_status_effect(0.9)
+	_check(elemental_enemy.hp < hp_before_burn and elemental_enemy.hp < hp_before_element, "Miecz ognia powinien podpalać i zadawać obrażenia w czasie.")
+	elemental_enemy.free()
 	var volcanic_tile := -1
 	for tile in range(1100, 1450):
 		if game.biome_at(tile) == "volcanic":

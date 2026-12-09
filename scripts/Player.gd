@@ -20,6 +20,7 @@ var weapon_bow: Line2D
 var weapon_bowstring: Line2D
 var weapon_root: Node2D
 var slash_fx: Line2D
+var slash_shape: RectangleShape2D
 var held_item_visual: Node2D
 var held_item_body: Polygon2D
 var held_item_detail: Polygon2D
@@ -191,9 +192,9 @@ func _build_areas() -> void:
 	slash.collision_mask = 4
 	slash.monitoring = false
 	var sshape := CollisionShape2D.new()
-	var srect := RectangleShape2D.new()
-	srect.size = Vector2(38, 28)
-	sshape.shape = srect
+	slash_shape = RectangleShape2D.new()
+	slash_shape.size = Vector2(38, 28)
+	sshape.shape = slash_shape
 	sshape.position = Vector2(24, -16)
 	slash.add_child(sshape)
 	add_child(slash)
@@ -381,14 +382,20 @@ func _try_attack() -> void:
 	if Game.weapon_is_ranged():
 		_try_shoot()
 		return
-	attack_cd = 0.38
+	attack_cd = Game.player_attack_cooldown()
 	anim_slash = 0.16
 	_animate_slash()
+	var weapon_definition: Dictionary = Game.item_def(Game.equipped_weapon)
+	var weapon_tint: Color = weapon_definition.get("color", Color.WHITE)
+	slash_fx.default_color = Color(weapon_tint.r, weapon_tint.g, weapon_tint.b, 0.92) if Game.player_attack_element() != "" else Color(0.95, 0.86, 0.62, 0.9)
+	slash_shape.size.x = Game.player_attack_range()
+	slash_shape.position.x = slash_shape.size.x * 0.5
+	slash.position.x = 0.0
+	slash_fx.scale.x = slash_shape.size.x / 42.0
 	weapon_root.rotation = -0.9
 	var swing := create_tween()
-	swing.tween_property(weapon_root, "rotation", 0.65, 0.11)
+	swing.tween_property(weapon_root, "rotation", 0.65, 0.11 if Game.player_attack_cooldown() < 0.4 else 0.15)
 	swing.tween_property(weapon_root, "rotation", 0.0, 0.12)
-	slash.position.x = 10.0 * facing
 	slash.scale.x = float(facing)
 	slash.monitoring = true
 	await get_tree().physics_frame
@@ -396,12 +403,12 @@ func _try_attack() -> void:
 	var hit_nodes: Dictionary = {}
 	for a in slash.get_overlapping_bodies():
 		if a.has_method("hit"):
-			a.hit(Game.player_damage(), Game.player_power())
+			a.hit(Game.player_damage(), Game.player_power(), Game.player_attack_element())
 			hit_nodes[a] = true
 	for a in slash.get_overlapping_areas():
 		var p: Node = a.get_parent()
 		if p and p.has_method("hit") and not hit_nodes.has(p):
-			p.hit(Game.player_damage(), Game.player_power())
+			p.hit(Game.player_damage(), Game.player_power(), Game.player_attack_element())
 			hit_nodes[p] = true
 
 
@@ -613,6 +620,14 @@ func _refresh_equipment_visual() -> void:
 				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -18), Vector2(0, -25), Vector2(-4, -18)])
 			"steel_sword":
 				weapon_blade.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, -22), Vector2(0, -30), Vector2(-2, -22)])
+			"fire_sword", "ice_sword", "storm_sword", "venom_sword", "shadow_sword":
+				weapon_blade.polygon = PackedVector2Array([
+					Vector2(-3, 0), Vector2(3, 0), Vector2(4, -7),
+					Vector2(2, -13), Vector2(6, -20), Vector2(2, -27),
+					Vector2(0, -33), Vector2(-3, -26), Vector2(-5, -19),
+					Vector2(-1, -12), Vector2(-5, -6),
+				])
+				weapon_guard.color = equipped_def.color.lightened(0.2)
 			"sakura_katana":
 				weapon_blade.polygon = PackedVector2Array([
 					Vector2(-3, 0), Vector2(3, 0), Vector2(4, -7),

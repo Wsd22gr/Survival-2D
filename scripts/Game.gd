@@ -21,6 +21,11 @@ const ITEMS := {
 	"crystal_shard": {"name": "Kryształ", "type": "resource", "color": Color(0.31, 0.82, 0.96)},
 	"moonstone": {"name": "Kamień księżycowy", "type": "resource", "color": Color(0.65, 0.55, 0.95)},
 	"sakura_petal": {"name": "Płatek sakury", "type": "resource", "color": Color(0.98, 0.55, 0.72)},
+	"fire_core": {"name": "Serce płomienia", "type": "resource", "color": Color(1.0, 0.31, 0.1)},
+	"frost_heart": {"name": "Serce lodu", "type": "resource", "color": Color(0.42, 0.84, 1.0)},
+	"storm_essence": {"name": "Esencja burzy", "type": "resource", "color": Color(1.0, 0.88, 0.24)},
+	"venom_sac": {"name": "Gruczoł jadowy", "type": "resource", "color": Color(0.46, 0.83, 0.22)},
+	"shadow_essence": {"name": "Esencja cienia", "type": "resource", "color": Color(0.58, 0.34, 0.86)},
 	"ancient_coin": {"name": "Starożytna moneta", "type": "resource", "color": Color(0.94, 0.71, 0.25)},
 	"meat": {"name": "Mięso", "type": "food", "hunger": 28, "thirst": 0, "hp": 4, "color": Color(0.75, 0.22, 0.18)},
 	"cooked_meat": {"name": "Pieczone mięso", "type": "food", "hunger": 42, "thirst": 0, "hp": 10, "color": Color(0.69, 0.31, 0.16)},
@@ -36,7 +41,12 @@ const ITEMS := {
 	"iron_axe": {"name": "Żelazny topór", "type": "weapon", "ranged": false, "power": 24, "damage": 28, "color": Color(0.66, 0.72, 0.8)},
 	"iron_sword": {"name": "Żelazny miecz", "type": "weapon", "ranged": false, "power": 20, "damage": 24, "color": Color(0.8, 0.82, 0.9)},
 	"steel_sword": {"name": "Stalowy miecz", "type": "weapon", "ranged": false, "power": 34, "damage": 40, "color": Color(0.55, 0.6, 0.75)},
-	"crystal_sword": {"name": "Kryształowy miecz", "type": "weapon", "ranged": false, "power": 38, "damage": 45, "color": Color(0.37, 0.86, 0.98)},
+	"fire_sword": {"name": "Miecz płomienia", "type": "weapon", "ranged": false, "power": 37, "damage": 39, "cooldown": 0.43, "attack_range": 48, "element": "fire", "rarity": "rare", "color": Color(1.0, 0.31, 0.1)},
+	"ice_sword": {"name": "Miecz szronu", "type": "weapon", "ranged": false, "power": 35, "damage": 36, "cooldown": 0.39, "attack_range": 54, "element": "ice", "rarity": "rare", "color": Color(0.42, 0.84, 1.0)},
+	"storm_sword": {"name": "Miecz burzy", "type": "weapon", "ranged": false, "power": 42, "damage": 34, "cooldown": 0.29, "attack_range": 50, "element": "storm", "rarity": "epic", "color": Color(1.0, 0.88, 0.24)},
+	"venom_sword": {"name": "Miecz jadu", "type": "weapon", "ranged": false, "power": 38, "damage": 37, "cooldown": 0.36, "attack_range": 52, "element": "poison", "rarity": "rare", "color": Color(0.46, 0.83, 0.22)},
+	"shadow_sword": {"name": "Miecz cienia", "type": "weapon", "ranged": false, "power": 48, "damage": 46, "cooldown": 0.34, "attack_range": 62, "element": "shadow", "rarity": "epic", "color": Color(0.58, 0.34, 0.86)},
+	"crystal_sword": {"name": "Kryształowy miecz", "type": "weapon", "ranged": false, "power": 38, "damage": 45, "cooldown": 0.37, "attack_range": 58, "rarity": "epic", "color": Color(0.37, 0.86, 0.98)},
 	"bow": {"name": "Łuk", "type": "weapon", "ranged": true, "power": 12, "damage": 12, "color": Color(0.6, 0.38, 0.18)},
 	"iron_bow": {"name": "Żelazny łuk", "type": "weapon", "ranged": true, "power": 26, "damage": 22, "color": Color(0.7, 0.72, 0.8)},
 	"leather_armor": {"name": "Skórzana zbroja", "type": "armor", "power": 7, "defense": 5, "color": Color(0.55, 0.35, 0.18)},
@@ -45,7 +55,7 @@ const ITEMS := {
 	"obsidian_armor": {"name": "Obsydianowa zbroja", "type": "armor", "power": 36, "defense": 25, "color": Color(0.28, 0.2, 0.42)},
 	"ronin_armor": {"name": "Zbroja ronina", "type": "armor", "power": 35, "defense": 24, "color": Color(0.48, 0.12, 0.18)},
 	"sakura_katana": {"name": "Katana sakury", "type": "weapon", "ranged": false, "power": 44, "damage": 52, "color": Color(0.94, 0.47, 0.63)},
-	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "color": Color(0.95, 0.35, 0.15)},
+	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "rarity": "legendary", "color": Color(0.95, 0.35, 0.15)},
 	"mine_cart": {"name": "Wózek górniczy", "type": "vehicle", "color": Color(0.58, 0.64, 0.68)},
 	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
 	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
@@ -55,6 +65,11 @@ const ITEMS := {
 const RECIPES := [
 	{"id": "sakura_katana", "need": {"iron": 4, "leather": 1, "sakura_petal": 2}},
 	{"id": "ronin_armor", "need": {"iron": 4, "leather": 3, "sakura_petal": 3}},
+	{"id": "fire_sword", "need": {"steel_sword": 1, "fire_core": 2, "dragon_scale": 1}},
+	{"id": "ice_sword", "need": {"steel_sword": 1, "frost_heart": 2, "crystal_shard": 1}},
+	{"id": "storm_sword", "need": {"steel_sword": 1, "storm_essence": 3, "moonstone": 1}},
+	{"id": "venom_sword", "need": {"iron_sword": 1, "venom_sac": 3, "herb": 2}},
+	{"id": "shadow_sword", "need": {"crystal_sword": 1, "shadow_essence": 3, "ancient_coin": 2}},
 	{"id": "wood_sword", "need": {"wood": 5}},
 	{"id": "iron_sword", "need": {"wood": 3, "iron": 4}},
 	{"id": "iron_axe", "need": {"wood": 3, "iron": 5}},
@@ -374,6 +389,24 @@ func player_damage() -> int:
 	return d + level
 
 
+func player_attack_cooldown() -> float:
+	if equipped_weapon == "":
+		return 0.48
+	return float(item_def(equipped_weapon).get("cooldown", 0.38))
+
+
+func player_attack_range() -> float:
+	if equipped_weapon == "":
+		return 38.0
+	return float(item_def(equipped_weapon).get("attack_range", 38.0))
+
+
+func player_attack_element() -> String:
+	if equipped_weapon == "":
+		return ""
+	return str(item_def(equipped_weapon).get("element", ""))
+
+
 func player_defense() -> int:
 	if equipped_armor == "":
 		return 0
@@ -652,6 +685,8 @@ func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> 
 			return "ancient_coin"
 		if rng.randf() < 0.07:
 			return "moonstone"
+		if rng.randf() < 0.12:
+			return ["fire_core", "frost_heart", "storm_essence", "venom_sac", "shadow_essence"][rng.randi_range(0, 4)]
 		return ["stone", "iron", "glow_mushroom", "crystal_shard", "herb"][rng.randi_range(0, 4)]
 	if biome == "volcanic" and rng.randf() < 0.025:
 		return "dragon_scale"

@@ -30,6 +30,9 @@ var breath_cooldown := 0.0
 var breath_visual: Node2D
 var player_target: Node2D
 var is_flashing := false
+var status_effect := ""
+var status_time := 0.0
+var status_tick := 0.0
 
 
 func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
@@ -330,6 +333,9 @@ func _physics_process(delta: float) -> void:
 	var player := player_target
 	if not is_boss and absf(player.global_position.x - global_position.x) > 900.0:
 		return
+	_tick_status_effect(delta)
+	if hp <= 0.0:
+		return
 	if etype in ["bat", "wraith", "dragon"]:
 		var hover_height := 62.0 if etype == "bat" else 88.0 if etype == "dragon" else 38.0
 		velocity.y = clampf((player.global_position.y - hover_height) - global_position.y, -120.0, 120.0)
@@ -339,7 +345,8 @@ func _physics_process(delta: float) -> void:
 	var preferred_distance := 112.0 if etype == "dragon" else 8.0
 	if absf(to_p) > preferred_distance:
 		facing = 1 if to_p > 0.0 else -1
-		velocity.x = signf(to_p) * speed
+		var slow_factor := 0.58 if status_effect == "ice" and status_time > 0.0 else 1.0
+		velocity.x = signf(to_p) * speed * slow_factor
 	else:
 		velocity.x = 0.0
 	if etype in ["bat", "wraith"]:
@@ -360,7 +367,7 @@ func _physics_process(delta: float) -> void:
 	breath_cooldown = maxf(0.0, breath_cooldown - delta)
 	flash = maxf(0.0, flash - delta)
 	if is_flashing and flash <= 0.0:
-		body.color = _color()
+		body.color = _status_color()
 		is_flashing = false
 	if absf(global_position.x - player.global_position.x) < (48.0 if is_boss else 20.0) and absf(global_position.y - player.global_position.y) < 40.0:
 		_hit_player()
@@ -384,15 +391,64 @@ func _on_touch_player(body: Node) -> void:
 		_hit_player()
 
 
-func hit(raw_damage: int, attacker_power: int) -> void:
+func hit(raw_damage: int, attacker_power: int, element: String = "") -> void:
 	var dmg := maxf(1.0, float(raw_damage) * (1.0 + attacker_power * 0.015) - float(power) * 0.08)
+	if element == "storm":
+		dmg *= 1.2
+	elif element == "shadow":
+		dmg *= 1.12
 	hp -= dmg
 	flash = 0.12
 	is_flashing = true
 	body.color = Color.WHITE
+	_apply_element(element)
+	if element == "shadow":
+		Game.heal(2.0)
 	_refresh_bars()
 	if hp <= 0.0:
 		_die()
+
+
+func _apply_element(element: String) -> void:
+	match element:
+		"fire", "poison", "ice":
+			status_effect = element
+			status_time = maxf(status_time, 3.2 if element == "fire" else 3.8 if element == "poison" else 2.4)
+			body.color = _status_color()
+		"storm":
+			body.color = Color(1.0, 0.94, 0.48)
+		"shadow":
+			body.color = Color(0.73, 0.48, 0.95)
+
+
+func _tick_status_effect(delta: float) -> void:
+	if status_time <= 0.0:
+		return
+	status_time = maxf(0.0, status_time - delta)
+	if status_effect in ["fire", "poison"]:
+		status_tick -= delta
+		if status_tick <= 0.0:
+			status_tick = 0.8 if status_effect == "fire" else 0.95
+			hp -= 5.0 if status_effect == "fire" else 4.0
+			_refresh_bars()
+			if hp <= 0.0:
+				_die()
+				return
+	if status_time <= 0.0:
+		status_effect = ""
+		if not is_flashing:
+			body.color = _status_color()
+
+
+func _status_color() -> Color:
+	match status_effect:
+		"fire":
+			return Color(1.0, 0.53, 0.2)
+		"poison":
+			return Color(0.65, 0.95, 0.3)
+		"ice":
+			return Color(0.62, 0.91, 1.0)
+	return _color()
 
 
 func _refresh_bars() -> void:
@@ -460,11 +516,15 @@ func _roll_drops() -> Array:
 			out.append({"id": "leather", "count": 1})
 			if rng.randf() < 0.35:
 				out.append({"id": "herb", "count": 1})
+			if rng.randf() < 0.18:
+				out.append({"id": "storm_essence", "count": 1})
 		"boar":
 			out.append({"id": "meat", "count": rng.randi_range(2, 4)})
 			out.append({"id": "leather", "count": rng.randi_range(1, 2)})
 		"scorpion":
 			out.append({"id": "stone", "count": rng.randi_range(1, 3)})
+			if rng.randf() < 0.35:
+				out.append({"id": "venom_sac", "count": 1})
 			if rng.randf() < 0.35:
 				out.append({"id": "crystal_shard", "count": 1})
 			if rng.randf() < 0.12:
@@ -478,9 +538,15 @@ func _roll_drops() -> Array:
 				out.append({"id": "crystal_shard", "count": 1})
 			if rng.randf() < 0.18:
 				out.append({"id": "moonstone", "count": 1})
+			if rng.randf() < 0.25:
+				out.append({"id": "shadow_essence", "count": 1})
+			if rng.randf() < 0.16:
+				out.append({"id": "frost_heart", "count": 1})
 		"dragon":
 			out.append({"id": "dragon_scale", "count": rng.randi_range(1, 3)})
 			out.append({"id": "meat", "count": rng.randi_range(2, 4)})
+			if rng.randf() < 0.35:
+				out.append({"id": "fire_core", "count": 1})
 		"boss":
 			out.append({"id": "boss_blade", "count": 1})
 			out.append({"id": "potion", "count": 3})
