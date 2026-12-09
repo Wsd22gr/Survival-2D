@@ -42,6 +42,9 @@ func _draw() -> void:
 		"moonstone":
 			_draw_crystal(center, tint)
 			draw_arc(center, 9.0, -0.8, 2.4, 16, tint.lightened(0.35), 1.4)
+		"sakura_petal":
+			draw_colored_polygon(PackedVector2Array([Vector2(12, 3), Vector2(17, 7), Vector2(17, 12), Vector2(12, 10), Vector2(7, 13), Vector2(7, 8)]), tint)
+			draw_circle(Vector2(12, 12), 2.0, Color(1.0, 0.86, 0.56))
 		"ancient_coin":
 			draw_circle(center, 8.0, tint)
 			draw_circle(center, 5.5, Color(0.58, 0.34, 0.11))
@@ -82,11 +85,13 @@ func _draw() -> void:
 			draw_arc(Vector2(12, 10), 8.0, 0.0, PI, 16, tint, 4.0)
 			draw_circle(Vector2(9, 9), 2.0, Color(0.89, 0.72, 0.39))
 			draw_circle(Vector2(15, 8), 1.8, Color(0.55, 0.79, 0.55))
-		"leather_armor", "iron_armor", "steel_armor", "obsidian_armor":
+		"leather_armor", "iron_armor", "steel_armor", "obsidian_armor", "ronin_armor":
 			draw_colored_polygon(PackedVector2Array([Vector2(5, 6), Vector2(9, 4), Vector2(12, 7), Vector2(15, 4), Vector2(19, 6), Vector2(17, 12), Vector2(16, 20), Vector2(8, 20), Vector2(7, 12)]), tint)
 			draw_line(Vector2(12, 8), Vector2(12, 18), tint.lightened(0.42), 1.2)
 			if item_id == "obsidian_armor":
 				draw_line(Vector2(7, 10), Vector2(17, 16), Color(0.71, 0.53, 0.96), 1.0)
+			elif item_id == "ronin_armor":
+				draw_line(Vector2(7, 10), Vector2(17, 16), Color(0.96, 0.68, 0.32), 1.0)
 		"bow", "iron_bow":
 			draw_line(Vector2(17, 4), Vector2(8, 12), tint.lightened(0.22), 2.0)
 			draw_line(Vector2(8, 12), Vector2(17, 20), tint.lightened(0.22), 2.0)
@@ -99,6 +104,17 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(13, 10), Vector2(15, 3), Vector2(19, 8), Vector2(17, 13)]), tint)
 			draw_line(Vector2(15, 5), Vector2(17, 10), Color(0.9, 1.0, 1.0), 1.2)
 			draw_line(Vector2(5, 16), Vector2(12, 20), Color(0.87, 0.73, 0.42), 2.0)
+		"sakura_katana":
+			draw_line(Vector2(7, 19), Vector2(17, 5), Color(0.42, 0.32, 0.27), 3.0)
+			draw_line(Vector2(8, 16), Vector2(18, 3), tint.lightened(0.3), 2.0)
+			draw_line(Vector2(6, 14), Vector2(12, 19), Color(0.89, 0.66, 0.3), 2.0)
+			draw_circle(Vector2(18, 5), 1.7, Color(1.0, 0.86, 0.9))
+		"mine_cart":
+			draw_rect(Rect2(4, 10, 16, 7), tint.darkened(0.3))
+			draw_rect(Rect2(6, 6, 12, 5), Color(0.56, 0.3, 0.14))
+			draw_circle(Vector2(8, 19), 3.0, Color(0.15, 0.17, 0.2))
+			draw_circle(Vector2(17, 19), 3.0, Color(0.15, 0.17, 0.2))
+			draw_line(Vector2(4, 22), Vector2(21, 22), Color(0.7, 0.75, 0.79), 1.0)
 		_:
 			if str(definition.get("type", "")) == "weapon":
 				draw_line(Vector2(7, 18), Vector2(17, 6), tint.lightened(0.28), 3.0)

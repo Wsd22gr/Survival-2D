@@ -5,6 +5,7 @@ const JUMP := -430.0
 const GRAVITY := 980.0
 const CLIMB_SPEED := 175.0
 const ArrowScript := preload("res://scripts/Arrow.gd")
+const MineCartScript := preload("res://scripts/MineCart.gd")
 
 var facing := 1
 var attack_cd := 0.0
@@ -31,6 +32,7 @@ var blocked_move_time := 0.0
 var unstick_cooldown := 0.0
 var climbing := false
 var climb_ladder: CaveLadder
+var mounted_vehicle: Node2D
 var dust_particles: CPUParticles2D
 var camera_tween: Tween
 
@@ -291,10 +293,12 @@ func _physics_process(delta: float) -> void:
 			Game.play_tone(520.0, 0.07)
 		if dir != 0.0:
 			facing = 1 if dir > 0.0 else -1
-			velocity.x = dir * SPEED
+			var movement_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
+			velocity.x = dir * movement_speed
 			vis.scale.x = float(facing)
 		else:
-			velocity.x = move_toward(velocity.x, 0.0, SPEED * 6.0 * delta)
+			var braking_speed := SPEED * 1.55 if mounted_vehicle != null else SPEED
+			velocity.x = move_toward(velocity.x, 0.0, braking_speed * 6.0 * delta)
 		var previous_x := global_position.x
 		move_and_slide()
 		if dir != 0.0 and is_on_floor() and absf(global_position.x - previous_x) < 0.5:
@@ -449,6 +453,9 @@ func _try_shoot() -> void:
 
 
 func _try_interact() -> void:
+	if mounted_vehicle != null:
+		dismount_mine_cart()
+		return
 	if climbing and is_instance_valid(climb_ladder):
 		climb_ladder.exit_to_surface(self)
 		finish_cave_exit()
@@ -480,6 +487,29 @@ func finish_cave_exit() -> void:
 	climbing = false
 	blocked_move_time = 0.0
 	velocity = Vector2.ZERO
+
+
+func mount_mine_cart() -> bool:
+	if mounted_vehicle != null:
+		return false
+	mounted_vehicle = MineCartScript.new()
+	mounted_vehicle.name = "MineCart"
+	mounted_vehicle.position = Vector2(0.0, -2.0)
+	mounted_vehicle.z_index = -1
+	vis.add_child(mounted_vehicle)
+	left_leg.visible = false
+	right_leg.visible = false
+	return true
+
+
+func dismount_mine_cart() -> void:
+	if mounted_vehicle == null:
+		return
+	mounted_vehicle.queue_free()
+	mounted_vehicle = null
+	left_leg.visible = true
+	right_leg.visible = true
+	Game.log_message.emit("Wysiadłeś z wózka.")
 
 
 func _try_step_up(direction: float) -> bool:
@@ -582,6 +612,12 @@ func _refresh_equipment_visual() -> void:
 				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -18), Vector2(0, -25), Vector2(-4, -18)])
 			"steel_sword":
 				weapon_blade.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, -22), Vector2(0, -30), Vector2(-2, -22)])
+			"sakura_katana":
+				weapon_blade.polygon = PackedVector2Array([
+					Vector2(-3, 0), Vector2(3, 0), Vector2(4, -7),
+					Vector2(1, -13), Vector2(7, -22), Vector2(1, -32),
+					Vector2(-4, -23), Vector2(0, -14), Vector2(-5, -7),
+				])
 			"boss_blade":
 				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(2, -8), Vector2(5, -12), Vector2(2, -16), Vector2(4, -22), Vector2(0, -31), Vector2(-4, -23), Vector2(-2, -16), Vector2(-5, -12), Vector2(-2, -8)])
 			_:

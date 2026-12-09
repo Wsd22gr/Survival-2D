@@ -55,6 +55,23 @@ func _run_tests() -> void:
 		if str(entity.get("kind", "")) == "loot":
 			generated_pickups += 1
 	_check(generated_pickups >= 8, "Odkrywane przedmioty powinny pojawiać się na powierzchni i w jaskiniach.")
+	var shrine_entry: Dictionary = {}
+	for chunk_index in range(20):
+		for entity in game.ensure_chunk_state(chunk_index).entities:
+			if str(entity.get("kind", "")) == "shrine":
+				shrine_entry = entity
+				break
+		if not shrine_entry.is_empty():
+			break
+	_check(not shrine_entry.is_empty(), "Proceduralne fragmenty świata powinny zawierać rzadkie kapliczki.")
+	if not shrine_entry.is_empty():
+		var shrine: Area2D = load("res://scripts/Shrine.gd").new()
+		shrine.setup(shrine_entry)
+		world.get_node("Entities").add_child(shrine)
+		var moonstone_count: int = game.count_item("moonstone")
+		shrine.interact()
+		_check(bool(shrine_entry.get("used", false)), "Kapliczka powinna zapisać aktywację.")
+		_check(game.count_item("moonstone") == moonstone_count + 1, "Kapliczka powinna nagrodzić gracza kamieniem księżycowym.")
 	var obstacle := StaticBody2D.new()
 	obstacle.collision_layer = 1
 	obstacle.collision_mask = 0
@@ -117,6 +134,11 @@ func _run_tests() -> void:
 		player.velocity = Vector2.ZERO
 		player._try_interact()
 		_check(player.global_position.y < 500.0, "E poza zasięgiem drabiny powinno zapewnić awaryjne wyjście z jaskini.")
+		player.global_position = Vector2(ladder.global_position.x, ladder.bottom_y - 1.0)
+		_check(world.deploy_vehicle("mine_cart"), "Wózek górniczy powinien dać się rozłożyć w tunelu.")
+		_check(player.mounted_vehicle != null, "Po rozłożeniu wózka postać powinna wsiąść.")
+		player._try_interact()
+		_check(player.mounted_vehicle == null, "E powinno pozwolić wysiąść z wózka.")
 
 	world.queue_free()
 	if owns_game:

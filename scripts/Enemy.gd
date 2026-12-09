@@ -28,6 +28,7 @@ var wings: Array[Polygon2D] = []
 var creature_tail: Line2D
 var breath_cooldown := 0.0
 var breath_visual: Node2D
+var player_target: Node2D
 
 
 func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
@@ -40,6 +41,10 @@ func setup(kind: String, cindex: int, ent: Dictionary, boss: bool) -> void:
 	collision_mask = 1
 	_stats_from_type()
 	_build()
+
+
+func _ready() -> void:
+	player_target = get_tree().get_first_node_in_group("player") as Node2D
 
 
 func _stats_from_type() -> void:
@@ -319,9 +324,9 @@ func _color() -> Color:
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
 		return
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null:
+	if not is_instance_valid(player_target):
 		return
+	var player := player_target
 	if etype in ["bat", "wraith", "dragon"]:
 		var hover_height := 62.0 if etype == "bat" else 88.0 if etype == "dragon" else 38.0
 		velocity.y = clampf((player.global_position.y - hover_height) - global_position.y, -120.0, 120.0)
@@ -354,7 +359,6 @@ func _physics_process(delta: float) -> void:
 	var body := vis.get_node_or_null("Body")
 	if body:
 		body.color = Color.WHITE if flash > 0.0 else _color()
-	_refresh_bars()
 	if absf(global_position.x - player.global_position.x) < (48.0 if is_boss else 20.0) and absf(global_position.y - player.global_position.y) < 40.0:
 		_hit_player()
 
@@ -441,6 +445,10 @@ func _roll_drops() -> Array:
 			out.append({"id": "leather", "count": rng.randi_range(1, 2)})
 			if rng.randf() < 0.3:
 				out.append({"id": "iron_sword", "count": 1})
+			if rng.randf() < 0.28:
+				out.append({"id": "sakura_katana", "count": 1})
+			if rng.randf() < 0.12:
+				out.append({"id": "ronin_armor", "count": 1})
 		"bat":
 			out.append({"id": "leather", "count": 1})
 			if rng.randf() < 0.35:

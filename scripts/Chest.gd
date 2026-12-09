@@ -63,6 +63,8 @@ func interact() -> void:
 	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "berries", "bow", "cactus_fruit"]
 	if int(ent_ref.get("layer", 0)) > 0:
 		pool.append_array(["glow_mushroom", "crystal_shard", "moonstone", "mushroom_stew"])
+	if Game.biome_at(chunk_index * Game.CHUNK_TILES + int(ent_ref.get("tx", 0))) == "cherry_samurai":
+		pool.append_array(["sakura_petal", "sakura_katana", "ronin_armor"])
 	var n := rng.randi_range(2, 4)
 	for _i in n:
 		var id: String = pool[rng.randi_range(0, pool.size() - 1)]

@@ -18,6 +18,9 @@ func _run_tests() -> void:
 	var original_armor: String = game.equipped_armor
 	var original_selected_hotbar: int = game.selected_hotbar
 	var original_hp: float = game.hp
+	var original_max_hp: float = game.max_hp
+	var original_xp: int = game.xp
+	var original_level: int = game.level
 	var original_hunger: float = game.hunger
 	var original_thirst: float = game.thirst
 
@@ -57,14 +60,15 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hunger, hunger_before - 1.6), "Głód powinien spadać wolniej.")
 	_check(is_equal_approx(game.thirst, thirst_before - 2.0), "Pragnienie powinno spadać wolniej.")
 	game.seed_value = 41
-	for item_id in ["moonstone", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor"]:
+	for item_id in ["moonstone", "sakura_petal", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
 		_check(game.ITEMS.has(item_id), "%s powinien istnieć jako przedmiot w grze." % item_id)
 	_check(game.item_def("crystal_sword").damage > game.item_def("steel_sword").damage, "Kryształowy miecz powinien być ulepszeniem stalowego.")
 	_check(game.item_def("obsidian_armor").defense > game.item_def("steel_armor").defense, "Obsydianowa zbroja powinna zapewniać lepszą ochronę niż stalowa.")
+	_check(game.item_def("sakura_katana").damage > game.item_def("steel_sword").damage, "Katana sakury powinna być silną bronią późniejszego etapu.")
 	var new_recipe_ids: Array[String] = []
 	for recipe_data in game.RECIPES:
 		new_recipe_ids.append(str(recipe_data.id))
-	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew"), "Nowe przedmioty powinny mieć receptury craftingu.")
+	_check(new_recipe_ids.has("crystal_sword") and new_recipe_ids.has("obsidian_armor") and new_recipe_ids.has("mushroom_stew") and new_recipe_ids.has("mine_cart") and new_recipe_ids.has("sakura_katana") and new_recipe_ids.has("ronin_armor"), "Nowe przedmioty powinny mieć receptury craftingu.")
 	game._reset_inventory()
 	game.inventory[0] = {"id": "cactus_fruit", "count": 1}
 	game.selected_hotbar = 0
@@ -72,6 +76,15 @@ func _run_tests() -> void:
 	game.thirst = 30.0
 	game.use_selected()
 	_check(game.hunger == 44.0 and game.thirst == 54.0, "Owoc kaktusa powinien zaspokajać głód i pragnienie.")
+	var found_shrine: Dictionary = {}
+	for chunk_index in range(20):
+		for entity in game.ensure_chunk_state(chunk_index).entities:
+			if str(entity.get("kind", "")) == "shrine":
+				found_shrine = entity
+				break
+		if not found_shrine.is_empty():
+			break
+	_check(not found_shrine.is_empty(), "Eksploracja powinna odkrywać rzadkie kapliczki w podziemiach.")
 	_check(game.biome_at(500) == "cherry_samurai", "Przed startem walk z bossami powinien być dostępny biom sakury.")
 	_check(game.biome_colors("cherry_samurai").has("foliage"), "Biom sakury powinien definiować kolor kwitnących drzew.")
 	_check(game.FIRST_BOSS_TILES < 12000 and game.NEXT_BOSS_EVERY < 10000, "Bossy powinny pojawiać się częściej niż wcześniej.")
@@ -150,6 +163,8 @@ func _run_tests() -> void:
 	var chunk: Variant = load("res://scripts/Chunk.gd").new()
 	chunk.build(1)
 	_check(chunk._ledge_data().size() == 4, "Fragment świata powinien mieć półki na powierzchni i w obu poziomach jaskiń.")
+	_check(chunk.ledge_cache.size() == 4, "Geometria półek powinna być obliczana raz i współdzielona przez rysowanie oraz kolizje.")
+	_check(game.get_cave_light_texture() == game.get_cave_light_texture(), "Światła jaskiń powinny współdzielić jedną teksturę.")
 	var terrain_bands := 0
 	for child in chunk.get_children():
 		if child is CollisionPolygon2D:
@@ -219,7 +234,7 @@ func _run_tests() -> void:
 	_check(is_equal_approx(game.hp, 67.0), "Kopia zapasowa powinna przywracać ostatni poprawny stan.")
 	var item_icon: Control = load("res://scripts/ItemIcon.gd").new()
 	root.add_child(item_icon)
-	for item_id in ["moonstone", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor"]:
+	for item_id in ["moonstone", "sakura_petal", "cactus_fruit", "mushroom_stew", "crystal_sword", "obsidian_armor", "sakura_katana", "ronin_armor", "mine_cart"]:
 		item_icon.setup(item_id)
 		await process_frame
 	await process_frame
@@ -231,6 +246,9 @@ func _run_tests() -> void:
 	game.equipped_armor = original_armor
 	game.selected_hotbar = original_selected_hotbar
 	game.hp = original_hp
+	game.max_hp = original_max_hp
+	game.xp = original_xp
+	game.level = original_level
 	game.hunger = original_hunger
 	game.thirst = original_thirst
 	if failures > 0:

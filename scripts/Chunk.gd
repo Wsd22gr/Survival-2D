@@ -3,6 +3,7 @@ class_name WorldChunk
 
 var index: int = 0
 var heights: PackedFloat32Array = PackedFloat32Array()
+var ledge_cache: Array[Dictionary] = []
 
 
 func build(chunk_index: int) -> void:
@@ -12,6 +13,7 @@ func build(chunk_index: int) -> void:
 	for i in range(Game.CHUNK_TILES + 1):
 		var wt := chunk_index * Game.CHUNK_TILES + i
 		heights[i] = Game.ground_height(wt)
+	ledge_cache = _ledge_data()
 	_build_collision()
 	_add_cave_lights()
 	z_index = -2
@@ -93,7 +95,7 @@ func _ledge_data() -> Array[Dictionary]:
 
 
 func _build_ledge() -> void:
-	for data in _ledge_data():
+	for data in ledge_cache:
 		var ledge := StaticBody2D.new()
 		ledge.position = Vector2(data.x, data.y)
 		ledge.collision_layer = 1
@@ -150,7 +152,7 @@ func _draw() -> void:
 		var x0 := i * Game.TILE
 		var top := minf(heights[i], heights[mini(i + 1, w)])
 		_draw_biome_detail(world_tile, x0, top, Game.biome_at(world_tile))
-	for ledge in _ledge_data():
+	for ledge in ledge_cache:
 		var x := float(ledge.x)
 		var y := float(ledge.y)
 		var width := float(ledge.width)
@@ -226,14 +228,7 @@ func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> 
 
 
 func _add_cave_lights() -> void:
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color(1, 1, 1, 0.68), Color(1, 1, 1, 0)])
-	gradient.offsets = PackedFloat32Array([0.0, 1.0])
-	var light_texture := GradientTexture2D.new()
-	light_texture.gradient = gradient
-	light_texture.width = 64
-	light_texture.height = 64
-	light_texture.fill = GradientTexture2D.FILL_RADIAL
+	var light_texture := Game.get_cave_light_texture()
 	for layer in range(2):
 		for local_tile in range(Game.CHUNK_TILES):
 			var world_tile := index * Game.CHUNK_TILES + local_tile

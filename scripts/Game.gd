@@ -20,6 +20,7 @@ const ITEMS := {
 	"dragon_scale": {"name": "Smocza łuska", "type": "resource", "color": Color(0.68, 0.19, 0.12)},
 	"crystal_shard": {"name": "Kryształ", "type": "resource", "color": Color(0.31, 0.82, 0.96)},
 	"moonstone": {"name": "Kamień księżycowy", "type": "resource", "color": Color(0.65, 0.55, 0.95)},
+	"sakura_petal": {"name": "Płatek sakury", "type": "resource", "color": Color(0.98, 0.55, 0.72)},
 	"ancient_coin": {"name": "Starożytna moneta", "type": "resource", "color": Color(0.94, 0.71, 0.25)},
 	"meat": {"name": "Mięso", "type": "food", "hunger": 28, "thirst": 0, "hp": 4, "color": Color(0.75, 0.22, 0.18)},
 	"cooked_meat": {"name": "Pieczone mięso", "type": "food", "hunger": 42, "thirst": 0, "hp": 10, "color": Color(0.69, 0.31, 0.16)},
@@ -42,7 +43,10 @@ const ITEMS := {
 	"iron_armor": {"name": "Żelazna zbroja", "type": "armor", "power": 18, "defense": 12, "color": Color(0.65, 0.67, 0.75)},
 	"steel_armor": {"name": "Stalowa zbroja", "type": "armor", "power": 30, "defense": 20, "color": Color(0.4, 0.45, 0.58)},
 	"obsidian_armor": {"name": "Obsydianowa zbroja", "type": "armor", "power": 36, "defense": 25, "color": Color(0.28, 0.2, 0.42)},
+	"ronin_armor": {"name": "Zbroja ronina", "type": "armor", "power": 35, "defense": 24, "color": Color(0.48, 0.12, 0.18)},
+	"sakura_katana": {"name": "Katana sakury", "type": "weapon", "ranged": false, "power": 44, "damage": 52, "color": Color(0.94, 0.47, 0.63)},
 	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "color": Color(0.95, 0.35, 0.15)},
+	"mine_cart": {"name": "Wózek górniczy", "type": "vehicle", "color": Color(0.58, 0.64, 0.68)},
 	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
 	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
 	"mossy_block": {"name": "Omszały kamień", "type": "building", "color": Color(0.28, 0.42, 0.29)},
@@ -54,12 +58,15 @@ const RECIPES := [
 	{"id": "iron_axe", "need": {"wood": 3, "iron": 5}},
 	{"id": "steel_sword", "need": {"wood": 2, "iron": 8, "stone": 3}},
 	{"id": "crystal_sword", "need": {"iron": 5, "crystal_shard": 4, "moonstone": 1}},
+	{"id": "sakura_katana", "need": {"iron": 6, "leather": 2, "sakura_petal": 3}},
 	{"id": "bow", "need": {"wood": 4, "leather": 2}},
 	{"id": "iron_bow", "need": {"wood": 3, "iron": 3, "leather": 2}},
 	{"id": "leather_armor", "need": {"leather": 6}},
 	{"id": "iron_armor", "need": {"leather": 4, "iron": 6}},
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
 	{"id": "obsidian_armor", "need": {"iron": 8, "crystal_shard": 4, "dragon_scale": 3}},
+	{"id": "ronin_armor", "need": {"iron": 6, "leather": 5, "sakura_petal": 4}},
+	{"id": "mine_cart", "need": {"wood": 8, "iron": 6, "stone": 4}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
 	{"id": "elixir", "need": {"glow_mushroom": 2, "crystal_shard": 1, "water": 1}},
 	{"id": "cooked_meat", "need": {"meat": 2, "wood": 1}},
@@ -100,6 +107,7 @@ var ui_pause := false
 var loaded_save := false
 var last_saved_at := ""
 var audio_settings := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
+var _cave_light_texture: GradientTexture2D
 
 
 func _ready() -> void:
@@ -306,6 +314,13 @@ func use_item_at(slot_index: int) -> void:
 			log_message.emit("Założono: %s" % def.name)
 			stats_changed.emit()
 			inventory_changed.emit()
+		"vehicle":
+			var player := get_tree().get_first_node_in_group("player")
+			var world: Node = player.get_parent() if player else null
+			if world and world.has_method("deploy_vehicle") and world.deploy_vehicle(str(slot.id)):
+				log_message.emit("Wsiadłeś do wózka. E, aby z niego wysiąść.")
+			else:
+				log_message.emit("Wózka można użyć tylko w tunelach.")
 
 
 func is_item_equipped(id: String) -> bool:
@@ -472,6 +487,19 @@ func ground_height_at(world_x: float) -> float:
 	return lerpf(ground_height(tile_x), ground_height(tile_x + 1), tile_offset)
 
 
+func get_cave_light_texture() -> GradientTexture2D:
+	if _cave_light_texture == null:
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 0.68), Color(1, 1, 1, 0)])
+		gradient.offsets = PackedFloat32Array([0.0, 1.0])
+		_cave_light_texture = GradientTexture2D.new()
+		_cave_light_texture.gradient = gradient
+		_cave_light_texture.width = 64
+		_cave_light_texture.height = 64
+		_cave_light_texture.fill = GradientTexture2D.FILL_RADIAL
+	return _cave_light_texture
+
+
 func cave_center(world_tile_x: int, layer: int) -> float:
 	var base := 680.0 if layer == 0 else 1030.0
 	var frequency := 0.023 if layer == 0 else 0.018
@@ -520,11 +548,13 @@ func ensure_chunk_state(index: int) -> Dictionary:
 		var saved_state: Dictionary = chunk_states[key]
 		_ensure_chunk_checkpoints(index, saved_state)
 		_ensure_chunk_pickups(index, saved_state)
+		_ensure_chunk_shrine(index, saved_state)
 		return saved_state
 	if chunk_states.has(index):
 		var legacy_state: Dictionary = chunk_states[index]
 		_ensure_chunk_checkpoints(index, legacy_state)
 		_ensure_chunk_pickups(index, legacy_state)
+		_ensure_chunk_shrine(index, legacy_state)
 		return legacy_state
 	var rng := rng_for_chunk(index)
 	var entities: Array = []
@@ -571,6 +601,7 @@ func ensure_chunk_state(index: int) -> Dictionary:
 			entities.append({"kind": "checkpoint", "tx": world_tile - world_start})
 	var state := {"entities": entities}
 	_ensure_chunk_pickups(index, state)
+	_ensure_chunk_shrine(index, state)
 	chunk_states[key] = state
 	return state
 
@@ -636,10 +667,39 @@ func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> 
 		"snow":
 			return ["iron", "meat", "crystal_shard", "water"][rng.randi_range(0, 3)]
 		"cherry_samurai":
-			return ["berries", "wood", "herb", "ancient_coin"][rng.randi_range(0, 3)]
+			return ["berries", "wood", "herb", "sakura_petal", "ancient_coin"][rng.randi_range(0, 4)]
 		"volcanic":
 			return ["stone", "iron", "crystal_shard", "glow_mushroom"][rng.randi_range(0, 3)]
 	return ["wood", "stone", "herb", "berries", "water"][rng.randi_range(0, 4)]
+
+
+func _ensure_chunk_shrine(index: int, state: Dictionary) -> void:
+	if not (state.get("entities", []) is Array):
+		state["entities"] = []
+	var entities: Array = state["entities"]
+	for entity in entities:
+		if str(entity.get("kind", "")) == "shrine":
+			return
+	var rng := rng_for_chunk(index + 91733)
+	if rng.randf() >= 0.16:
+		return
+	var world_start := index * CHUNK_TILES
+	var occupied: Dictionary = {}
+	for entity in entities:
+		if int(entity.get("layer", 0)) > 0:
+			occupied[int(entity.get("tx", -1))] = true
+	for _attempt in 12:
+		var tx := rng.randi_range(5, CHUNK_TILES - 6)
+		if occupied.has(tx) or cave_entrance_at(world_start + tx):
+			continue
+		entities.append({
+			"kind": "shrine",
+			"tx": tx,
+			"layer": rng.randi_range(1, 2),
+			"used": false,
+		})
+		state["entities"] = entities
+		return
 
 
 func _ensure_chunk_checkpoints(index: int, state: Dictionary) -> void:

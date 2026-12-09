@@ -1,7 +1,7 @@
 extends Node2D
 
-const LOAD_RADIUS := 3
-const UNLOAD_RADIUS := 5
+const LOAD_RADIUS := 2
+const UNLOAD_RADIUS := 4
 const ChunkScript := preload("res://scripts/Chunk.gd")
 const EnemyScript := preload("res://scripts/Enemy.gd")
 const ChestScript := preload("res://scripts/Chest.gd")
@@ -11,6 +11,7 @@ const LootScript := preload("res://scripts/Loot.gd")
 const CheckpointScript := preload("res://scripts/Checkpoint.gd")
 const BuildBlockScript := preload("res://scripts/BuildBlock.gd")
 const LadderScript := preload("res://scripts/Ladder.gd")
+const ShrineScript := preload("res://scripts/Shrine.gd")
 
 @onready var chunks_root: Node2D = $Chunks
 @onready var entities_root: Node2D = $Entities
@@ -20,9 +21,11 @@ const LadderScript := preload("res://scripts/Ladder.gd")
 var loaded_chunks: Dictionary = {}
 var save_timer := 0.0
 var needs_timer := 0.0
+var last_boss_check_tile := 2147483647
 
 
 func _ready() -> void:
+	add_to_group("world")
 	_build_parallax_background()
 	if Game.loaded_save:
 		player.global_position = Vector2(Game.player_x, Game.player_y)
@@ -69,8 +72,10 @@ func _build_parallax_background() -> void:
 
 func _process(delta: float) -> void:
 	_stream_chunks(false)
-	_check_bosses()
 	var world_tile := int(floor(player.global_position.x / Game.TILE))
+	if world_tile != last_boss_check_tile:
+		last_boss_check_tile = world_tile
+		_check_bosses()
 	var sky_color: Color = Game.biome_colors(Game.biome_at(world_tile)).sky
 	sky.color = sky.color.lerp(sky_color, 1.0 - exp(-delta * 1.2))
 	save_timer += delta
@@ -175,6 +180,14 @@ func _spawn_entity(index: int, ent: Dictionary) -> void:
 			loot.position = Vector2(wx, Game.ground_height_at(wx) - 12.0) if cave_layer == 0 else Vector2(wx, gy - 12.0)
 			loot.set_meta("chunk", index)
 			entities_root.add_child(loot)
+		"shrine":
+			if bool(ent.get("used", false)):
+				return
+			var shrine: Area2D = ShrineScript.new()
+			shrine.setup(ent)
+			shrine.position = Vector2(wx, gy)
+			shrine.set_meta("chunk", index)
+			entities_root.add_child(shrine)
 		"mob":
 			if not bool(ent.get("alive", true)):
 				return
@@ -291,6 +304,14 @@ func spawn_loot(world_pos: Vector2, item_id: String, count: int) -> void:
 	l.setup(item_id, count)
 	l.global_position = world_pos
 	entities_root.add_child(l)
+
+
+func deploy_vehicle(item_id: String) -> bool:
+	if item_id != "mine_cart" or player.get("mounted_vehicle") != null:
+		return false
+	if player.global_position.y <= Game.ground_height_at(player.global_position.x) + 80.0:
+		return false
+	return player.mount_mine_cart()
 
 
 func return_to_surface(target: CharacterBody2D) -> void:
