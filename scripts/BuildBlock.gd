@@ -22,5 +22,9 @@ func _draw() -> void:
 	if item_id == "wood_block":
 		draw_line(Vector2(-6, -2), Vector2(6, -2), color.darkened(0.18), 1.0)
 		draw_line(Vector2(-6, 3), Vector2(6, 3), color.darkened(0.18), 1.0)
+	elif item_id == "mossy_block":
+		draw_line(Vector2(-5, -4), Vector2(4, -4), color.lightened(0.2), 1.0)
+		draw_circle(Vector2(-4, 3), 2.0, Color(0.45, 0.68, 0.34))
+		draw_circle(Vector2(4, -1), 1.5, Color(0.38, 0.61, 0.28))
 	else:
 		draw_line(Vector2(-5, -4), Vector2(4, -4), color.lightened(0.2), 1.0)

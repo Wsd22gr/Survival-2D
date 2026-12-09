@@ -29,6 +29,8 @@ var coyote_time := 0.0
 var jump_buffer := 0.0
 var climbing := false
 var climb_ladder: CaveLadder
+var dust_particles: CPUParticles2D
+var camera_tween: Tween
 
 @onready var vis: Node2D = $Visual
 @onready var cam: Camera2D = $Camera2D
@@ -40,6 +42,7 @@ func _ready() -> void:
 	collision_mask = 1
 	_build_visual()
 	_build_areas()
+	_build_movement_fx()
 	Game.stats_changed.connect(_refresh_equipment_visual)
 	Game.inventory_changed.connect(_refresh_equipment_visual)
 	_refresh_equipment_visual()
@@ -200,6 +203,24 @@ func _build_areas() -> void:
 	add_child(hurt)
 
 
+func _build_movement_fx() -> void:
+	dust_particles = CPUParticles2D.new()
+	dust_particles.position = Vector2(0, -2)
+	dust_particles.amount = 10
+	dust_particles.lifetime = 0.32
+	dust_particles.one_shot = true
+	dust_particles.explosiveness = 0.95
+	dust_particles.direction = Vector2(0, -1)
+	dust_particles.spread = 68.0
+	dust_particles.initial_velocity_min = 24.0
+	dust_particles.initial_velocity_max = 72.0
+	dust_particles.gravity = Vector2(0, 110)
+	dust_particles.scale_amount_min = 1.0
+	dust_particles.scale_amount_max = 2.2
+	dust_particles.color = Color(0.75, 0.68, 0.53, 0.72)
+	add_child(dust_particles)
+
+
 func _make_leg(leg_name: String, x: float) -> Node2D:
 	var leg := Node2D.new()
 	leg.name = leg_name
@@ -218,6 +239,7 @@ func _make_leg(leg_name: String, x: float) -> Node2D:
 
 
 func _physics_process(delta: float) -> void:
+	var was_on_floor := is_on_floor()
 	var dir := Input.get_axis("move_left", "move_right")
 	var jump_pressed := Input.is_action_just_pressed("jump")
 	var moved_on_ladder := false
@@ -262,6 +284,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = JUMP
 			jump_buffer = 0.0
 			coyote_time = 0.0
+			_emit_dust(0.35)
+			Game.play_tone(520.0, 0.07)
 		if dir != 0.0:
 			facing = 1 if dir > 0.0 else -1
 			velocity.x = dir * SPEED
@@ -269,6 +293,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, SPEED * 6.0 * delta)
 		move_and_slide()
+		var landed := not was_on_floor and is_on_floor()
+		if landed:
+			_emit_dust(0.95)
+			Game.play_tone(290.0, 0.09)
 	walk_time += delta * absf(velocity.x) * 0.045
 	var body := vis.get_node_or_null("Body") as ColorRect
 	if climbing:
@@ -277,13 +305,17 @@ func _physics_process(delta: float) -> void:
 	elif absf(velocity.x) > 5.0 and is_on_floor():
 		if body:
 			body.position.y = -22.0 + absf(sin(walk_time)) * 1.5
+			body.scale.y = lerpf(body.scale.y, 0.96, delta * 10.0)
 		left_leg.rotation = sin(walk_time) * 0.42
 		right_leg.rotation = -sin(walk_time) * 0.42
 	else:
 		if body:
-			body.position.y = -22.0
+			body.position.y = -22.0 + (-1.5 if velocity.y < -20.0 else 1.4 if velocity.y > 30.0 else 0.0)
+			body.scale.y = lerpf(body.scale.y, 0.9 if velocity.y < -20.0 else 1.08 if velocity.y > 30.0 else 1.0, delta * 9.0)
 		left_leg.rotation = 0.0
 		right_leg.rotation = 0.0
+	var camera_lead := signf(velocity.x) * 34.0 if absf(velocity.x) > 8.0 else 0.0
+	cam.position.x = move_toward(cam.position.x, camera_lead, delta * 95.0)
 	attack_cd = maxf(0.0, attack_cd - delta)
 	invuln = maxf(0.0, invuln - delta)
 	anim_slash = maxf(0.0, anim_slash - delta)
@@ -428,7 +460,35 @@ func _on_hurt_area(area: Area2D) -> void:
 		var tween := create_tween()
 		tween.tween_property(vis, "modulate", Color(1.0, 0.35, 0.3), 0.06)
 		tween.tween_property(vis, "modulate", Color.WHITE, 0.16)
+		_camera_shake(4.0)
 		Game.take_damage(float(area.damage))
+
+
+func _emit_dust(intensity: float) -> void:
+	if dust_particles == null:
+		return
+	dust_particles.amount = int(8.0 + intensity * 6.0)
+	dust_particles.restart()
+
+
+func _camera_shake(strength: float) -> void:
+	if camera_tween and camera_tween.is_valid():
+		camera_tween.kill()
+	cam.offset = Vector2.ZERO
+	camera_tween = create_tween()
+	camera_tween.tween_property(cam, "offset", Vector2(randf_range(-strength, strength), randf_range(-strength, strength)), 0.045)
+	camera_tween.tween_property(cam, "offset", Vector2.ZERO, 0.16)
+
+
+func respawn_effect() -> void:
+	invuln = 1.2
+	vis.scale = Vector2(float(facing), 0.65)
+	vis.modulate = Color(0.8, 0.9, 1.0, 0.55)
+	_emit_dust(1.0)
+	var tween := create_tween()
+	tween.tween_property(vis, "scale:y", 1.0, 0.28)
+	tween.parallel().tween_property(vis, "modulate", Color.WHITE, 0.3)
+	_camera_shake(2.0)
 
 
 func _update_armor_color() -> void:
@@ -460,8 +520,10 @@ func _refresh_equipment_visual() -> void:
 	var ranged: bool = show_weapon and bool(equipped_def.get("ranged", false))
 	weapon_root.visible = show_weapon
 	weapon_blade.visible = show_weapon and not ranged
-	weapon_guard.visible = show_weapon and not ranged
+	weapon_guard.visible = show_weapon and not ranged and equipped_id != "iron_axe"
 	weapon_handle.visible = show_weapon and not ranged
+	weapon_handle.size = Vector2(3, 26) if equipped_id == "iron_axe" else Vector2(3, 8)
+	weapon_handle.position.y = -22 if equipped_id == "iron_axe" else 2
 	weapon_bow.visible = ranged
 	weapon_bowstring.visible = ranged
 	held_item_visual.visible = holding_item
@@ -469,6 +531,12 @@ func _refresh_equipment_visual() -> void:
 		weapon_blade.color = equipped_def.color.lightened(0.25)
 		weapon_guard.color = equipped_def.color.darkened(0.18)
 		match equipped_id:
+			"iron_axe":
+				weapon_blade.polygon = PackedVector2Array([
+					Vector2(-1, -18), Vector2(-8, -20), Vector2(-10, -26),
+					Vector2(-6, -31), Vector2(7, -29), Vector2(9, -23),
+					Vector2(4, -18),
+				])
 			"wood_sword":
 				weapon_blade.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -18), Vector2(0, -25), Vector2(-4, -18)])
 			"steel_sword":

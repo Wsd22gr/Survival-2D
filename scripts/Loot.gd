@@ -21,11 +21,17 @@ func setup(id: String, n: int) -> void:
 	box.position = Vector2(-6, -6)
 	box.color = Game.item_def(id).color
 	add_child(box)
+	var glint := ColorRect.new()
+	glint.size = Vector2(3, 3)
+	glint.position = Vector2(-4, -4)
+	glint.color = Game.item_def(id).color.lightened(0.55)
+	add_child(glint)
 	body_entered.connect(_on_body)
 
 
 func _on_body(body: Node) -> void:
 	if body.is_in_group("player"):
 		Game.add_item(item_id, count)
+		Game.play_tone(880.0, 0.06)
 		Game.log_message.emit("+ %s x%d" % [Game.item_def(item_id).name, count])
 		queue_free()

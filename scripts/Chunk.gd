@@ -13,6 +13,7 @@ func build(chunk_index: int) -> void:
 		var wt := chunk_index * Game.CHUNK_TILES + i
 		heights[i] = Game.ground_height(wt)
 	_build_collision()
+	_add_cave_lights()
 	z_index = -2
 	queue_redraw()
 
@@ -174,17 +175,45 @@ func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> 
 	var cadence := posmod(world_tile + Game.seed_value + layer * 19, 17)
 	draw_rect(Rect2(x, roof, Game.TILE, 5), stone.darkened(0.24))
 	draw_rect(Rect2(x, floor - 5, Game.TILE, 5), stone.lightened(0.08))
+	if posmod(world_tile + layer * 7, 5) == 0:
+		var rock_tint := stone.darkened(0.28)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + 1, roof + 9), Vector2(x + 5, roof + 6),
+			Vector2(x + 13, roof + 10), Vector2(x + 15, roof + 14),
+			Vector2(x + 7, roof + 13),
+		]), rock_tint)
+	if posmod(world_tile + layer * 11, 6) == 0:
+		var crack_y := roof + 22 + posmod(world_tile * 7, 24)
+		draw_line(Vector2(x + 3, crack_y), Vector2(x + 8, crack_y + 5), stone.darkened(0.38), 1.0)
+		draw_line(Vector2(x + 8, crack_y + 5), Vector2(x + 6, crack_y + 10), stone.darkened(0.38), 1.0)
 	if cadence == 0 or cadence == 9:
 		var stalactite_height := 10.0 + float(posmod(world_tile, 13))
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(x + 3, roof + 4), Vector2(x + 11, roof + 4),
 			Vector2(x + 7, roof + stalactite_height),
-		]), stone.darkened(0.08))
+		]), stone.darkened(0.18))
+		draw_line(Vector2(x + 7, roof + stalactite_height - 2), Vector2(x + 7, roof + 5), stone.lightened(0.12), 1.0)
 	if cadence == 4 or cadence == 13:
 		draw_colored_polygon(PackedVector2Array([
 			Vector2(x + 3, floor - 4), Vector2(x + 12, floor - 4),
 			Vector2(x + 8, floor - 14),
 		]), stone.lightened(0.12))
+	if cadence == 2 or cadence == 15:
+		draw_circle(Vector2(x + 4, floor - 3), 2.2, stone.darkened(0.24))
+		draw_circle(Vector2(x + 10, floor - 2), 1.4, stone.lightened(0.06))
+	if cadence == 7:
+		draw_colored_polygon(_ellipse_points(Vector2(x + 8, floor - 4), Vector2(6.5, 1.8)), Color(0.12, 0.43, 0.55, 0.62))
+		draw_line(Vector2(x + 5, floor - 5), Vector2(x + 8, floor - 6), Color(0.64, 0.92, 0.96, 0.7), 1.0)
+	if cadence == 11:
+		var fungus := Color(0.37, 0.9, 0.73) if layer == 0 else Color(0.69, 0.53, 0.96)
+		draw_circle(Vector2(x + 8, floor - 19), 9.0, Color(fungus.r, fungus.g, fungus.b, 0.13))
+		draw_rect(Rect2(x + 7, floor - 18, 2, 9), Color(0.76, 0.76, 0.62))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x + 3, floor - 17), Vector2(x + 5, floor - 24),
+			Vector2(x + 8, floor - 27), Vector2(x + 12, floor - 23),
+			Vector2(x + 13, floor - 17),
+		]), fungus)
+		draw_circle(Vector2(x + 6, floor - 22), 1.0, Color(0.94, 1.0, 0.8))
 	if cadence == 6:
 		var crystal_color := Color(0.38, 0.82, 0.96) if layer == 0 else Color(0.72, 0.46, 0.96)
 		if Game.biome_at(world_tile) == "volcanic":
@@ -194,6 +223,40 @@ func _draw_cave_details(world_tile: int, x: float, stone: Color, layer: int) -> 
 			Vector2(x + 5, floor - 7), Vector2(x + 7, floor - 23),
 			Vector2(x + 10, floor - 27), Vector2(x + 12, floor - 7),
 		]), crystal_color)
+
+
+func _add_cave_lights() -> void:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(1, 1, 1, 0.68), Color(1, 1, 1, 0)])
+	gradient.offsets = PackedFloat32Array([0.0, 1.0])
+	var light_texture := GradientTexture2D.new()
+	light_texture.gradient = gradient
+	light_texture.width = 64
+	light_texture.height = 64
+	light_texture.fill = GradientTexture2D.FILL_RADIAL
+	for layer in range(2):
+		for local_tile in range(Game.CHUNK_TILES):
+			var world_tile := index * Game.CHUNK_TILES + local_tile
+			if posmod(world_tile + Game.seed_value + layer * 7, 13) != 4:
+				continue
+			var light := PointLight2D.new()
+			light.texture = light_texture
+			light.texture_scale = 1.2
+			light.energy = 0.38 if layer == 0 else 0.48
+			light.position = Vector2(
+				local_tile * Game.TILE + Game.TILE * 0.5,
+				Game.cave_floor(world_tile, layer) - 24.0
+			)
+			light.color = Color(0.35, 0.83, 0.91) if layer == 0 else Color(0.72, 0.48, 0.94)
+			add_child(light)
+
+
+func _ellipse_points(center: Vector2, radii: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	return points
 
 
 func _draw_biome_detail(world_tile: int, x: float, top: float, biome: String) -> void:

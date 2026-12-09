@@ -175,6 +175,39 @@ func _run_tests() -> void:
 	_check(game.count_item("wood") == 0, "Udany crafting powinien zużyć wymagane drewno.")
 	_check(game.count_item("wood_sword") == 1, "Udany crafting powinien dodać jeden miecz.")
 
+	game.seed_value = 9182
+	game.inventory[5] = {"id": "crystal_shard", "count": 3}
+	game.chunk_states["12"] = {"entities": [{"kind": "chest", "opened": true}]}
+	game.structures["7:9"] = "mossy_block"
+	game.checkpoint_x = 1600.0
+	game.checkpoint_y = 300.0
+	game.hp = 67.0
+	_check(game.save_game(3210.0, 420.0), "Zapis powinien zostać utworzony.")
+	game.hp = 1.0
+	game.inventory[5] = null
+	game.chunk_states.clear()
+	game.structures.clear()
+	_check(game.load_game(), "Poprawny zapis powinien zostać wczytany.")
+	_check(game.player_x == 3210.0 and game.player_y == 420.0, "Zapis powinien przywracać pozycję gracza.")
+	_check(is_equal_approx(game.hp, 67.0), "Zapis powinien przywracać zdrowie.")
+	_check(game.count_item("crystal_shard") == 3, "Zapis powinien przywracać ekwipunek.")
+	_check(game.chunk_states.has("12") and game.structures.get("7:9") == "mossy_block", "Zapis powinien przywracać stan mapy i konstrukcje.")
+	_check(game.checkpoint_x == 1600.0 and game.checkpoint_y == 300.0, "Zapis powinien przywracać checkpoint.")
+	_check(game.last_saved_at != "", "Zapis powinien przechowywać datę i godzinę.")
+	game.save_game(game.player_x, game.player_y)
+	var corrupt_save := FileAccess.open(game.SAVE_PATH, FileAccess.WRITE)
+	corrupt_save.store_string("{uszkodzony zapis")
+	corrupt_save = null
+	game.hp = 1.0
+	_check(game.load_game(), "Uszkodzony zapis główny powinien uruchomić odzyskiwanie z kopii.")
+	_check(is_equal_approx(game.hp, 67.0), "Kopia zapasowa powinna przywracać ostatni poprawny stan.")
+	var item_icon: Control = load("res://scripts/ItemIcon.gd").new()
+	item_icon.setup("crystal_shard")
+	root.add_child(item_icon)
+	await process_frame
+	_check(item_icon.custom_minimum_size == Vector2(24, 24), "Przedmioty powinny mieć własną ikonę graficzną.")
+	item_icon.queue_free()
+
 	game.inventory = original_inventory
 	game.equipped_weapon = original_weapon
 	game.equipped_armor = original_armor

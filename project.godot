@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="survival"
-run/main_scene="res://World.tscn"
+run/main_scene="res://MainMenu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[audio]
+
+default_bus_layout="res://default_bus_layout.tres"
 
 [autoload]
 

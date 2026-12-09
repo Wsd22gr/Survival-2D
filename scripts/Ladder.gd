@@ -42,7 +42,23 @@ func setup(surface_tile: int) -> void:
 		rung.position = Vector2(-7, -ladder_height * 0.5 + rung_index * 26.0)
 		rung.color = Color(0.67, 0.48, 0.29) if rung_index % 2 == 0 else Color(0.55, 0.37, 0.22)
 		add_child(rung)
+	var surface_sign := _make_sign("POWIERZCHNIA  ↑")
+	surface_sign.position = Vector2(14, -ladder_height * 0.5 - 24.0)
+	add_child(surface_sign)
+	var deep_sign := _make_sign("TUNELE  ↓")
+	deep_sign.position = Vector2(14, ladder_height * 0.5 + 6.0)
+	add_child(deep_sign)
 	z_index = 2
+
+
+func _make_sign(text: String) -> Label:
+	var sign := Label.new()
+	sign.text = text
+	sign.add_theme_font_size_override("font_size", 10)
+	sign.add_theme_color_override("font_color", Color(0.72, 0.91, 0.95))
+	sign.add_theme_color_override("font_outline_color", Color(0.025, 0.045, 0.06, 0.95))
+	sign.add_theme_constant_override("outline_size", 3)
+	return sign
 
 
 func interact() -> void:

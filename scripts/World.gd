@@ -23,6 +23,7 @@ var needs_timer := 0.0
 
 
 func _ready() -> void:
+	_build_parallax_background()
 	if Game.loaded_save:
 		player.global_position = Vector2(Game.player_x, Game.player_y)
 	else:
@@ -30,6 +31,40 @@ func _ready() -> void:
 		player.global_position = Vector2(40, gy - 48)
 	Game.player_died.connect(_on_death)
 	_stream_chunks(true)
+
+
+func _build_parallax_background() -> void:
+	var background := ParallaxBackground.new()
+	background.layer = -1
+	add_child(background)
+	var far_layer := ParallaxLayer.new()
+	far_layer.motion_scale = Vector2(0.12, 0.08)
+	far_layer.motion_mirroring = Vector2(2560.0, 0.0)
+	background.add_child(far_layer)
+	var far_mountains := Polygon2D.new()
+	far_mountains.polygon = PackedVector2Array([
+		Vector2(0, 420), Vector2(180, 260), Vector2(360, 390),
+		Vector2(590, 220), Vector2(830, 400), Vector2(1050, 290),
+		Vector2(1280, 410), Vector2(1500, 245), Vector2(1760, 395),
+		Vector2(2010, 275), Vector2(2280, 420), Vector2(2560, 300),
+		Vector2(2560, 900), Vector2(0, 900),
+	])
+	far_mountains.color = Color(0.18, 0.29, 0.35, 0.56)
+	far_layer.add_child(far_mountains)
+	var near_layer := ParallaxLayer.new()
+	near_layer.motion_scale = Vector2(0.28, 0.14)
+	near_layer.motion_mirroring = Vector2(2560.0, 0.0)
+	background.add_child(near_layer)
+	var near_ridge := Polygon2D.new()
+	near_ridge.polygon = PackedVector2Array([
+		Vector2(0, 510), Vector2(230, 380), Vector2(440, 500),
+		Vector2(730, 345), Vector2(930, 500), Vector2(1190, 395),
+		Vector2(1430, 510), Vector2(1670, 350), Vector2(1920, 500),
+		Vector2(2180, 390), Vector2(2400, 510), Vector2(2560, 425),
+		Vector2(2560, 940), Vector2(0, 940),
+	])
+	near_ridge.color = Color(0.1, 0.21, 0.23, 0.58)
+	near_layer.add_child(near_ridge)
 
 
 func _process(delta: float) -> void:
@@ -207,6 +242,7 @@ func _on_mob_died(enemy, drops: Array, xp_amount: int) -> void:
 		Game.spawned_bosses[enemy.boss_key] = "dead"
 		Game.log_message.emit("Boss pokonany! Świat idzie dalej — kolejny boss za 10000 kratek.")
 	Game.log_message.emit("Łup: %s  (+%d XP)" % [_fmt_drops(drops), xp_amount])
+	Game.save_current_game()
 
 
 func _fmt_drops(drops: Array) -> String:
@@ -226,6 +262,20 @@ func _on_death() -> void:
 	Game.thirst = maxf(Game.thirst, 35.0)
 	Game.log_message.emit("Omdlenie... budzisz się przy ostatnim punkcie kontrolnym.")
 	Game.stats_changed.emit()
+	Game.save_current_game()
+	player.respawn_effect()
+
+
+func restore_saved_world() -> void:
+	for child in chunks_root.get_children():
+		child.free()
+	for child in entities_root.get_children():
+		child.free()
+	loaded_chunks.clear()
+	player.global_position = Vector2(Game.player_x, Game.player_y)
+	player.velocity = Vector2.ZERO
+	_stream_chunks(true)
+	_check_bosses()
 
 
 func spawn_loot(world_pos: Vector2, item_id: String, count: int) -> void:
@@ -252,7 +302,7 @@ func place_block(tile_x: int, tile_y: int, item_id: String) -> bool:
 	Game.structures[key] = item_id
 	_spawn_structure(tile_x, tile_y, item_id, chunk_index)
 	Game.log_message.emit("Postawiono: %s" % Game.item_def(item_id).name)
-	Game.save_game(player.global_position.x, player.global_position.y)
+	Game.save_current_game()
 	return true
 
 

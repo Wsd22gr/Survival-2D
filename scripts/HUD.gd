@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const ItemIconScript := preload("res://scripts/ItemIcon.gd")
+
 var last_log := ""
 var log_time := 0.0
 var panel_targets := {"inventory": false, "craft": false}
@@ -146,7 +148,9 @@ func _refresh_inv() -> void:
 		b.add_theme_font_size_override("font_size", 12)
 		b.disabled = not can_make
 		b.tooltip_text = "Wytwórz: %s" % def.name
+		b.set_meta("item_icon", true)
 		_style_card(b, can_make, def.color)
+		_add_item_icon(b, str(recipe.id), Vector2(7, 18))
 		var recipe_data: Dictionary = recipe
 		b.pressed.connect(func() -> void: Game.craft(recipe_data))
 		craft_list.add_child(b)
@@ -167,12 +171,22 @@ func _slot_button(i: int, is_hot: bool) -> Button:
 		equipped = Game.is_item_equipped(str(s.id))
 		accent = def.color
 		var mark := " ★" if equipped else ""
-		b.text = "%d  %s%s\n×%d" % [i + 1, def.name, mark, int(s.count)] if is_hot else "%s%s\n×%d" % [def.name, mark, int(s.count)]
+		b.text = "%d  %s\n×%d" % [i + 1, mark, int(s.count)] if is_hot else "%s%s\n×%d" % [def.name, mark, int(s.count)]
 		b.tooltip_text = "%s ×%d%s" % [def.name, int(s.count), " — założony" if equipped else ""]
+		b.set_meta("item_icon", true)
+		_add_item_icon(b, str(s.id), Vector2(5, 14))
 	var selected := i == Game.selected_hotbar
 	_style_card(b, selected or equipped, accent, selected)
 	b.pressed.connect(func() -> void: Game.click_item_at(i))
 	return b
+
+
+func _add_item_icon(parent: Control, item_id: String, icon_position: Vector2) -> void:
+	var icon: Control = ItemIconScript.new()
+	icon.setup(item_id)
+	icon.position = icon_position
+	icon.z_index = 2
+	parent.add_child(icon)
 
 
 func _clear_children(container: Node) -> void:
@@ -194,7 +208,7 @@ func _style_card(button: Button, highlighted: bool, accent: Color, selected := f
 	normal.corner_radius_top_right = 7
 	normal.corner_radius_bottom_left = 7
 	normal.corner_radius_bottom_right = 7
-	normal.content_margin_left = 6
+	normal.content_margin_left = 31 if button.has_meta("item_icon") else 6
 	normal.content_margin_right = 6
 	normal.content_margin_top = 4
 	normal.content_margin_bottom = 4

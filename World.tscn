@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3 uid="uid://bn3a50bg85ut5"]
+[gd_scene load_steps=6 format=3 uid="uid://bn3a50bg85ut5"]
 
 [ext_resource type="Script" path="res://scripts/World.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/Player.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/HUD.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scripts/PauseMenu.gd" id="4_pause"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(16, 32)
@@ -46,6 +47,9 @@ position_smoothing_speed = 6.0
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 10
 script = ExtResource("3_hud")
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("4_pause")
 
 [node name="Root" type="Control" parent="HUD"]
 layout_mode = 3

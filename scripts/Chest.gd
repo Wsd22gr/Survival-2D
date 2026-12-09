@@ -52,6 +52,7 @@ func interact() -> void:
 	if bool(ent_ref.get("opened", false)):
 		return
 	ent_ref.opened = true
+	Game.play_tone(640.0, 0.11)
 	var tween := create_tween()
 	tween.tween_property(lid_root, "rotation", -0.75, 0.18)
 	await tween.finished
@@ -59,7 +60,9 @@ func interact() -> void:
 		return
 	var rng := Game.rng_for_chunk(chunk_index)
 	rng.randf()
-	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "bow"]
+	var pool := ["wood", "stone", "iron", "leather", "meat", "water", "herb", "berries", "bow"]
+	if int(ent_ref.get("layer", 0)) > 0:
+		pool.append_array(["glow_mushroom", "crystal_shard"])
 	var n := rng.randi_range(2, 4)
 	for _i in n:
 		var id: String = pool[rng.randi_range(0, pool.size() - 1)]
@@ -69,6 +72,10 @@ func interact() -> void:
 	if rng.randf() < 0.12:
 		Game.add_item("iron_sword", 1)
 		Game.log_message.emit("Skrzynia: Żelazny miecz!")
+	if rng.randf() < 0.07:
+		Game.add_item("ancient_coin", 1)
+		Game.log_message.emit("Odkryto starożytną monetę!")
+	Game.save_current_game()
 	queue_free()
 
 

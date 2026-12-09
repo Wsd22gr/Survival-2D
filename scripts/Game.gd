@@ -7,6 +7,10 @@ const INV_SIZE := 24
 const HOTBAR := 8
 const FIRST_BOSS_TILES := 1800
 const NEXT_BOSS_EVERY := 2200
+const SAVE_PATH := "user://survival_save.json"
+const SAVE_TEMP_PATH := "user://survival_save.tmp"
+const SAVE_BACKUP_PATH := "user://survival_save.bak"
+const SETTINGS_PATH := "user://settings.cfg"
 
 const ITEMS := {
 	"wood": {"name": "Drewno", "type": "resource", "color": Color(0.55, 0.32, 0.12)},
@@ -14,11 +18,18 @@ const ITEMS := {
 	"iron": {"name": "Żelazo", "type": "resource", "color": Color(0.72, 0.73, 0.78)},
 	"leather": {"name": "Skóra", "type": "resource", "color": Color(0.62, 0.42, 0.22)},
 	"dragon_scale": {"name": "Smocza łuska", "type": "resource", "color": Color(0.68, 0.19, 0.12)},
+	"crystal_shard": {"name": "Kryształ", "type": "resource", "color": Color(0.31, 0.82, 0.96)},
+	"ancient_coin": {"name": "Starożytna moneta", "type": "resource", "color": Color(0.94, 0.71, 0.25)},
 	"meat": {"name": "Mięso", "type": "food", "hunger": 28, "thirst": 0, "hp": 4, "color": Color(0.75, 0.22, 0.18)},
+	"cooked_meat": {"name": "Pieczone mięso", "type": "food", "hunger": 42, "thirst": 0, "hp": 10, "color": Color(0.69, 0.31, 0.16)},
 	"water": {"name": "Woda", "type": "drink", "hunger": 0, "thirst": 35, "hp": 2, "color": Color(0.25, 0.55, 0.95)},
 	"herb": {"name": "Zioło", "type": "food", "hunger": 6, "thirst": 4, "hp": 18, "color": Color(0.25, 0.7, 0.28)},
+	"glow_mushroom": {"name": "Świecący grzyb", "type": "food", "hunger": 10, "thirst": 12, "hp": 14, "color": Color(0.35, 0.88, 0.72)},
+	"berries": {"name": "Jagody", "type": "food", "hunger": 14, "thirst": 8, "hp": 2, "color": Color(0.76, 0.18, 0.4)},
 	"potion": {"name": "Mikstura", "type": "food", "hunger": 0, "thirst": 8, "hp": 55, "color": Color(0.85, 0.2, 0.55)},
+	"elixir": {"name": "Eliksir", "type": "food", "hunger": 0, "thirst": 18, "hp": 80, "color": Color(0.34, 0.78, 0.88)},
 	"wood_sword": {"name": "Drewniany miecz", "type": "weapon", "ranged": false, "power": 8, "damage": 14, "color": Color(0.7, 0.5, 0.25)},
+	"iron_axe": {"name": "Żelazny topór", "type": "weapon", "ranged": false, "power": 24, "damage": 28, "color": Color(0.66, 0.72, 0.8)},
 	"iron_sword": {"name": "Żelazny miecz", "type": "weapon", "ranged": false, "power": 20, "damage": 24, "color": Color(0.8, 0.82, 0.9)},
 	"steel_sword": {"name": "Stalowy miecz", "type": "weapon", "ranged": false, "power": 34, "damage": 40, "color": Color(0.55, 0.6, 0.75)},
 	"bow": {"name": "Łuk", "type": "weapon", "ranged": true, "power": 12, "damage": 12, "color": Color(0.6, 0.38, 0.18)},
@@ -29,11 +40,13 @@ const ITEMS := {
 	"boss_blade": {"name": "Ostrze bossa", "type": "weapon", "ranged": false, "power": 55, "damage": 62, "color": Color(0.95, 0.35, 0.15)},
 	"wood_block": {"name": "Drewniany blok", "type": "building", "color": Color(0.48, 0.29, 0.15)},
 	"stone_block": {"name": "Kamienny blok", "type": "building", "color": Color(0.42, 0.44, 0.47)},
+	"mossy_block": {"name": "Omszały kamień", "type": "building", "color": Color(0.28, 0.42, 0.29)},
 }
 
 const RECIPES := [
 	{"id": "wood_sword", "need": {"wood": 5}},
 	{"id": "iron_sword", "need": {"wood": 3, "iron": 4}},
+	{"id": "iron_axe", "need": {"wood": 3, "iron": 5}},
 	{"id": "steel_sword", "need": {"wood": 2, "iron": 8, "stone": 3}},
 	{"id": "bow", "need": {"wood": 4, "leather": 2}},
 	{"id": "iron_bow", "need": {"wood": 3, "iron": 3, "leather": 2}},
@@ -41,6 +54,9 @@ const RECIPES := [
 	{"id": "iron_armor", "need": {"leather": 4, "iron": 6}},
 	{"id": "steel_armor", "need": {"leather": 4, "iron": 10, "stone": 2}},
 	{"id": "potion", "need": {"herb": 2, "water": 1}},
+	{"id": "elixir", "need": {"glow_mushroom": 2, "crystal_shard": 1, "water": 1}},
+	{"id": "cooked_meat", "need": {"meat": 2, "wood": 1}},
+	{"id": "mossy_block", "need": {"stone": 2, "herb": 1}},
 	{"id": "wood_block", "need": {"wood": 2}},
 	{"id": "stone_block", "need": {"stone": 2}},
 ]
@@ -74,9 +90,12 @@ var ui_inventory_open := false
 var ui_craft_open := false
 var ui_pause := false
 var loaded_save := false
+var last_saved_at := ""
+var audio_settings := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
 
 
 func _ready() -> void:
+	_load_audio_settings()
 	_reset_inventory()
 	if not load_game():
 		seed_value = randi()
@@ -85,6 +104,64 @@ func _ready() -> void:
 		add_item("meat", 3)
 		add_item("water", 3)
 		add_item("wood", 8)
+
+
+func audio_volume(bus_name: String) -> float:
+	return float(audio_settings.get(bus_name, 1.0))
+
+
+func set_audio_volume(bus_name: String, value: float) -> void:
+	var bus_index := AudioServer.get_bus_index(bus_name)
+	if bus_index < 0:
+		push_error("Nie znaleziono magistrali audio: %s" % bus_name)
+		return
+	var volume := clampf(value, 0.0, 1.0)
+	audio_settings[bus_name] = volume
+	AudioServer.set_bus_volume_db(bus_index, linear_to_db(maxf(volume, 0.001)))
+	var config := ConfigFile.new()
+	for bus in audio_settings:
+		config.set_value("audio", str(bus), float(audio_settings[bus]))
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_error("Nie można zapisać ustawień dźwięku: %s" % error_string(error))
+
+
+func play_tone(frequency: float, duration: float = 0.1) -> void:
+	var player := AudioStreamPlayer.new()
+	player.bus = "SFX"
+	player.stream = _make_tone(frequency, duration)
+	add_child(player)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+
+func _make_tone(frequency: float, duration: float) -> AudioStreamWAV:
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	var sample_count := int(float(stream.mix_rate) * duration)
+	var samples := PackedByteArray()
+	for i in sample_count:
+		var time := float(i) / float(stream.mix_rate)
+		var envelope := exp(-time * 12.0)
+		var sample := int(4800.0 * envelope * sin(TAU * frequency * time))
+		samples.append(sample & 0xff)
+		samples.append((sample >> 8) & 0xff)
+	stream.data = samples
+	return stream
+
+
+func _load_audio_settings() -> void:
+	var config := ConfigFile.new()
+	var error := config.load(SETTINGS_PATH)
+	if error != OK and error != ERR_FILE_NOT_FOUND:
+		push_warning("Nie można wczytać ustawień dźwięku: %s" % error_string(error))
+	for bus_name in audio_settings:
+		var volume := clampf(float(config.get_value("audio", bus_name, audio_settings[bus_name])), 0.0, 1.0)
+		audio_settings[bus_name] = volume
+		var bus_index := AudioServer.get_bus_index(bus_name)
+		if bus_index >= 0:
+			AudioServer.set_bus_volume_db(bus_index, linear_to_db(maxf(volume, 0.001)))
 
 
 func _reset_inventory() -> void:
@@ -528,10 +605,15 @@ func tick_needs(delta: float) -> void:
 	stats_changed.emit()
 
 
-func save_game(px: float, py: float) -> void:
+func save_game(px: float, py: float, notify := false) -> bool:
 	player_x = px
 	player_y = py
+	last_saved_at = Time.get_datetime_string_from_system()
 	var data := {
+		"version": 2,
+		"scene": "res://World.tscn",
+		"saved_at": last_saved_at,
+		"explored_chunks": chunk_states.keys(),
 		"seed": seed_value,
 		"hp": hp,
 		"max_hp": max_hp,
@@ -551,20 +633,67 @@ func save_game(px: float, py: float) -> void:
 		"checkpoint_y": checkpoint_y,
 		"structures": structures,
 	}
-	var f := FileAccess.open("user://survival_save.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	var file := FileAccess.open(SAVE_TEMP_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("Nie można utworzyć tymczasowego zapisu gry: %s" % error_string(FileAccess.get_open_error()))
+		log_message.emit("Nie udało się zapisać gry.")
+		return false
+	file.store_string(JSON.stringify(data))
+	file.flush()
+	file = null
+	var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
+	var temp_absolute := ProjectSettings.globalize_path(SAVE_TEMP_PATH)
+	var backup_absolute := ProjectSettings.globalize_path(SAVE_BACKUP_PATH)
+	var had_save := FileAccess.file_exists(SAVE_PATH)
+	if had_save:
+		var existing_save := _read_save(SAVE_PATH)
+		if not existing_save.is_empty():
+			if FileAccess.file_exists(SAVE_BACKUP_PATH):
+				DirAccess.remove_absolute(backup_absolute)
+			var backup_error := DirAccess.copy_absolute(save_absolute, backup_absolute)
+			if backup_error != OK:
+				push_error("Nie można zabezpieczyć poprzedniego zapisu: %s" % error_string(backup_error))
+				log_message.emit("Nie udało się zabezpieczyć poprzedniego zapisu.")
+				DirAccess.remove_absolute(temp_absolute)
+				return false
+		var remove_error := DirAccess.remove_absolute(save_absolute)
+		if remove_error != OK:
+			push_error("Nie można zastąpić poprzedniego zapisu: %s" % error_string(remove_error))
+			log_message.emit("Nie udało się zastąpić poprzedniego zapisu.")
+			DirAccess.remove_absolute(temp_absolute)
+			return false
+	var rename_error := DirAccess.rename_absolute(temp_absolute, save_absolute)
+	if rename_error != OK:
+		push_error("Nie można zatwierdzić zapisu gry: %s" % error_string(rename_error))
+		if had_save:
+			DirAccess.copy_absolute(backup_absolute, save_absolute)
+		log_message.emit("Nie udało się zapisać gry.")
+		return false
+	if notify:
+		log_message.emit("Gra zapisana · %s · poziom %d" % [last_saved_at, level])
+	loaded_save = true
+	return true
+
+
+func save_current_game(notify := false) -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return false
+	return save_game(player.global_position.x, player.global_position.y, notify)
 
 
 func load_game() -> bool:
-	if not FileAccess.file_exists("user://survival_save.json"):
+	var parsed := _read_save(SAVE_PATH)
+	var loaded_backup := false
+	if parsed.is_empty():
+		parsed = _read_save(SAVE_BACKUP_PATH)
+		loaded_backup = not parsed.is_empty()
+	if parsed.is_empty():
+		if FileAccess.file_exists(SAVE_PATH):
+			push_error("Zapis gry jest uszkodzony, a kopia zapasowa jest niedostępna.")
+			log_message.emit("Zapis jest uszkodzony. Rozpoczynam nową grę; plik pozostaje nienaruszony.")
 		return false
-	var f := FileAccess.open("user://survival_save.json", FileAccess.READ)
-	if f == null:
-		return false
-	var parsed = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return false
+	last_saved_at = str(parsed.get("saved_at", ""))
 	seed_value = int(parsed.get("seed", randi()))
 	hp = float(parsed.get("hp", 100))
 	max_hp = float(parsed.get("max_hp", 100))
@@ -587,15 +716,82 @@ func load_game() -> bool:
 	checkpoint_x = float(parsed.get("checkpoint_x", 40.0))
 	checkpoint_y = float(parsed.get("checkpoint_y", ground_height(0) - 48.0))
 	structures = parsed.get("structures", {})
+	if loaded_backup:
+		if FileAccess.file_exists(SAVE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+		var recovery_error := DirAccess.copy_absolute(
+			ProjectSettings.globalize_path(SAVE_BACKUP_PATH),
+			ProjectSettings.globalize_path(SAVE_PATH)
+		)
+		if recovery_error != OK:
+			push_warning("Wczytano kopię zapasową, ale nie udało się odtworzyć pliku głównego: %s" % error_string(recovery_error))
 	inventory_changed.emit()
 	stats_changed.emit()
 	loaded_save = true
 	return true
 
 
-func new_game() -> void:
-	if FileAccess.file_exists("user://survival_save.json"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://survival_save.json"))
+func _read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Nie można odczytać zapisu %s: %s" % [path, error_string(FileAccess.get_open_error())])
+		return {}
+	var parser := JSON.new()
+	var parse_error := parser.parse(file.get_as_text())
+	if parse_error != OK:
+		push_warning("Pominięto zapis z błędnym JSON-em (%s, linia %d): %s" % [
+			path, parser.get_error_line(), parser.get_error_message()
+		])
+		return {}
+	var parsed: Variant = parser.data
+	if not (parsed is Dictionary):
+		push_warning("Pominięto nieprawidłowy plik zapisu: %s" % path)
+		return {}
+	if not parsed.has("seed") or not (parsed.get("inventory", []) is Array):
+		push_warning("Pominięto niekompletny plik zapisu: %s" % path)
+		return {}
+	for key in ["seed", "hp", "max_hp", "hunger", "thirst", "xp", "level", "px", "py", "checkpoint_x", "checkpoint_y"]:
+		if parsed.has(key) and typeof(parsed[key]) not in [TYPE_INT, TYPE_FLOAT]:
+			push_warning("Pominięto zapis z nieprawidłowym polem %s: %s" % [key, path])
+			return {}
+	var inventory_data: Array = parsed.get("inventory", [])
+	for slot in inventory_data:
+		if slot == null:
+			continue
+		if not (slot is Dictionary) or not slot.has("id") or not slot.has("count"):
+			push_warning("Pominięto zapis z nieprawidłowym slotem ekwipunku: %s" % path)
+			return {}
+		var count: Variant = slot.get("count")
+		if not (slot.get("id") is String) or typeof(count) not in [TYPE_INT, TYPE_FLOAT] or int(count) < 1 or not is_equal_approx(float(count), roundf(float(count))):
+			push_warning("Pominięto zapis z nieprawidłowym przedmiotem: %s" % path)
+			return {}
+	for key in ["chunks", "bosses", "structures"]:
+		if parsed.has(key) and not (parsed[key] is Dictionary):
+			push_warning("Pominięto zapis z nieprawidłowym polem %s: %s" % [key, path])
+			return {}
+	var chunks_data: Dictionary = parsed.get("chunks", {})
+	for chunk_key in chunks_data:
+		var chunk_state: Variant = chunks_data[chunk_key]
+		if not (chunk_state is Dictionary) or not (chunk_state.get("entities", []) is Array):
+			push_warning("Pominięto zapis z nieprawidłowym fragmentem świata: %s" % path)
+			return {}
+		for entity in chunk_state.get("entities", []):
+			if not (entity is Dictionary):
+				push_warning("Pominięto zapis z nieprawidłowym obiektem świata: %s" % path)
+				return {}
+	return parsed
+
+
+func new_game() -> bool:
+	for path in [SAVE_PATH, SAVE_TEMP_PATH, SAVE_BACKUP_PATH]:
+		if FileAccess.file_exists(path):
+			var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+			if remove_error != OK:
+				push_error("Nie można usunąć poprzedniego zapisu %s: %s" % [path, error_string(remove_error)])
+				log_message.emit("Nie można rozpocząć nowej gry — poprzedni zapis nie został usunięty.")
+				return false
 	_reset_inventory()
 	seed_value = randi()
 	hp = 100
@@ -614,9 +810,12 @@ func new_game() -> void:
 	chunk_states.clear()
 	spawned_bosses.clear()
 	structures.clear()
+	last_saved_at = ""
+	loaded_save = false
 	add_item("wood_sword", 1)
 	add_item("meat", 3)
 	add_item("water", 3)
 	add_item("wood", 8)
 	stats_changed.emit()
 	inventory_changed.emit()
+	return true
