@@ -458,6 +458,12 @@ func ground_height(world_tile_x: int) -> float:
 	return h
 
 
+func ground_height_at(world_x: float) -> float:
+	var tile_x := int(floor(world_x / TILE))
+	var tile_offset := fposmod(world_x, float(TILE)) / float(TILE)
+	return lerpf(ground_height(tile_x), ground_height(tile_x + 1), tile_offset)
+
+
 func cave_center(world_tile_x: int, layer: int) -> float:
 	var base := 680.0 if layer == 0 else 1030.0
 	var frequency := 0.023 if layer == 0 else 0.018
@@ -505,10 +511,12 @@ func ensure_chunk_state(index: int) -> Dictionary:
 	if chunk_states.has(key):
 		var saved_state: Dictionary = chunk_states[key]
 		_ensure_chunk_checkpoints(index, saved_state)
+		_ensure_chunk_pickups(index, saved_state)
 		return saved_state
 	if chunk_states.has(index):
 		var legacy_state: Dictionary = chunk_states[index]
 		_ensure_chunk_checkpoints(index, legacy_state)
+		_ensure_chunk_pickups(index, legacy_state)
 		return legacy_state
 	var rng := rng_for_chunk(index)
 	var entities: Array = []
@@ -554,8 +562,72 @@ func ensure_chunk_state(index: int) -> Dictionary:
 		if world_tile != 0 and posmod(absi(world_tile), 100) == 0:
 			entities.append({"kind": "checkpoint", "tx": world_tile - world_start})
 	var state := {"entities": entities}
+	_ensure_chunk_pickups(index, state)
 	chunk_states[key] = state
 	return state
+
+
+func _ensure_chunk_pickups(index: int, state: Dictionary) -> void:
+	if not (state.get("entities", []) is Array):
+		state["entities"] = []
+	var entities: Array = state["entities"]
+	var rng := rng_for_chunk(index + 31103)
+	var world_start := index * CHUNK_TILES
+	for layer in range(3):
+		var target_count := rng.randi_range(4, 6) if layer == 0 else rng.randi_range(2, 3)
+		var existing_count := 0
+		var occupied: Dictionary = {}
+		for entity in entities:
+			if int(entity.get("layer", 0)) != layer:
+				continue
+			occupied[int(entity.get("tx", -1))] = true
+			if str(entity.get("kind", "")) == "loot":
+				existing_count += 1
+		var attempts := 0
+		while existing_count < target_count and attempts < target_count * 16:
+			attempts += 1
+			var tx := rng.randi_range(2, CHUNK_TILES - 3)
+			if occupied.has(tx):
+				continue
+			var world_tile := world_start + tx
+			if layer == 0 and cave_entrance_at(world_tile):
+				continue
+			var item_id := _pick_map_item(rng, world_tile, layer)
+			entities.append({
+				"kind": "loot",
+				"tx": tx,
+				"item_id": item_id,
+				"count": rng.randi_range(1, 2),
+				"layer": layer,
+				"collected": false,
+			})
+			occupied[tx] = true
+			existing_count += 1
+	state["entities"] = entities
+
+
+func _pick_map_item(rng: RandomNumberGenerator, world_tile: int, layer: int) -> String:
+	var biome := biome_at(world_tile)
+	if layer > 0:
+		if rng.randf() < 0.035:
+			return "ancient_coin"
+		return ["stone", "iron", "glow_mushroom", "crystal_shard", "herb"][rng.randi_range(0, 4)]
+	if biome == "volcanic" and rng.randf() < 0.025:
+		return "dragon_scale"
+	match biome:
+		"forest":
+			return ["wood", "berries", "herb", "meat"][rng.randi_range(0, 3)]
+		"desert":
+			return ["stone", "water", "herb", "ancient_coin"][rng.randi_range(0, 3)]
+		"swamp":
+			return ["herb", "glow_mushroom", "water", "berries"][rng.randi_range(0, 3)]
+		"snow":
+			return ["iron", "meat", "crystal_shard", "water"][rng.randi_range(0, 3)]
+		"cherry_samurai":
+			return ["berries", "wood", "herb", "ancient_coin"][rng.randi_range(0, 3)]
+		"volcanic":
+			return ["stone", "iron", "crystal_shard", "glow_mushroom"][rng.randi_range(0, 3)]
+	return ["wood", "stone", "herb", "berries", "water"][rng.randi_range(0, 4)]
 
 
 func _ensure_chunk_checkpoints(index: int, state: Dictionary) -> void:

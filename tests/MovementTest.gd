@@ -50,6 +50,29 @@ func _run_tests() -> void:
 		await physics_frame
 	Input.action_release("move_right")
 	_check(player.global_position.x > start_x + 150.0, "Gracz powinien przejść po nierównym terenie bez blokowania się.")
+	var generated_pickups := 0
+	for entity in game.ensure_chunk_state(0).entities:
+		if str(entity.get("kind", "")) == "loot":
+			generated_pickups += 1
+	_check(generated_pickups >= 8, "Odkrywane przedmioty powinny pojawiać się na powierzchni i w jaskiniach.")
+	var obstacle := StaticBody2D.new()
+	obstacle.collision_layer = 1
+	obstacle.collision_mask = 0
+	var obstacle_shape := CollisionShape2D.new()
+	var obstacle_rect := RectangleShape2D.new()
+	obstacle_rect.size = Vector2(8.0, 8.0)
+	obstacle_shape.shape = obstacle_rect
+	obstacle_shape.position = Vector2(0.0, -4.0)
+	obstacle.add_child(obstacle_shape)
+	var obstacle_x := player.global_position.x + 36.0
+	obstacle.global_position = Vector2(obstacle_x, game.ground_height_at(obstacle_x))
+	world.get_node("Entities").add_child(obstacle)
+	Input.action_press("move_right")
+	for _frame in 75:
+		await physics_frame
+	Input.action_release("move_right")
+	_check(player.global_position.x > obstacle_x + 12.0, "Ruch powinien samoczynnie odzyskać kontrolę po niskiej przeszkodzie.")
+	obstacle.queue_free()
 	var checkpoint_script: Script = load("res://scripts/Checkpoint.gd")
 	var checkpoint: Area2D = checkpoint_script.new()
 	checkpoint.position = player.global_position
@@ -84,6 +107,16 @@ func _run_tests() -> void:
 		Input.action_release("climb_up")
 		_check(not player.climbing, "Drabina powinna wyprowadzić gracza na powierzchnię.")
 		_check(player.global_position.y < 500.0, "Po wspinaczce gracz powinien znaleźć się nad tunelem.")
+		var surface_y: float = game.ground_height_at(player.global_position.x) - 1.0
+		_check(absf(player.global_position.y - surface_y) < 2.0, "Wyjście powinno ustawiać postać przy powierzchni (gracz %.2f, teren %.2f)." % [player.global_position.y, surface_y])
+		player.global_position = Vector2(ladder.global_position.x, ladder.bottom_y - 1.0)
+		player.start_climbing(ladder)
+		player._try_interact()
+		_check(not player.climbing and player.global_position.y < 500.0, "Interakcja podczas wspinaczki powinna umożliwić awaryjny powrót na powierzchnię.")
+		player.global_position = Vector2(ladder.global_position.x + 120.0, ladder.bottom_y - 1.0)
+		player.velocity = Vector2.ZERO
+		player._try_interact()
+		_check(player.global_position.y < 500.0, "E poza zasięgiem drabiny powinno zapewnić awaryjne wyjście z jaskini.")
 
 	world.queue_free()
 	if owns_game:

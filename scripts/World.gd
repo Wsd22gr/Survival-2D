@@ -167,6 +167,14 @@ func _spawn_entity(index: int, ent: Dictionary) -> void:
 			tr.position = Vector2(wx, gy - 6)
 			tr.set_meta("chunk", index)
 			entities_root.add_child(tr)
+		"loot":
+			if bool(ent.get("collected", false)):
+				return
+			var loot: Area2D = LootScript.new()
+			loot.setup(str(ent.get("item_id", "wood")), int(ent.get("count", 1)), ent)
+			loot.position = Vector2(wx, Game.ground_height_at(wx) - 12.0) if cave_layer == 0 else Vector2(wx, gy - 12.0)
+			loot.set_meta("chunk", index)
+			entities_root.add_child(loot)
 		"mob":
 			if not bool(ent.get("alive", true)):
 				return
@@ -283,6 +291,43 @@ func spawn_loot(world_pos: Vector2, item_id: String, count: int) -> void:
 	l.setup(item_id, count)
 	l.global_position = world_pos
 	entities_root.add_child(l)
+
+
+func return_to_surface(target: CharacterBody2D) -> void:
+	var nearest_ladder: Node2D
+	var nearest_distance := INF
+	for entity in entities_root.get_children():
+		if not entity.has_method("exit_to_surface"):
+			continue
+		var distance := absf(entity.global_position.x - target.global_position.x)
+		if distance < nearest_distance:
+			nearest_ladder = entity
+			nearest_distance = distance
+	if nearest_ladder:
+		nearest_ladder.exit_to_surface(target)
+	else:
+		var current_tile := int(floor(target.global_position.x / Game.TILE))
+		var entrance_start := current_tile
+		var found_entrance := false
+		for offset in range(113):
+			var candidates: Array[int] = [current_tile - offset, current_tile + offset]
+			for candidate in candidates:
+				if Game.cave_entrance_at(candidate) and not Game.cave_entrance_at(candidate - 1):
+					entrance_start = candidate
+					found_entrance = true
+					break
+			if found_entrance:
+				break
+		if not found_entrance:
+			push_error("Nie znaleziono wyjścia z jaskini dla pozycji %s." % target.global_position)
+			return
+		var landing_x := float(entrance_start + 3) * Game.TILE + 4.0
+		target.global_position = Vector2(landing_x, Game.ground_height_at(landing_x) - 1.0)
+	target.velocity = Vector2.ZERO
+	if target.has_method("finish_cave_exit"):
+		target.finish_cave_exit()
+	Game.log_message.emit("Wrócono na powierzchnię.")
+	Game.save_current_game()
 
 
 func place_block(tile_x: int, tile_y: int, item_id: String) -> bool:

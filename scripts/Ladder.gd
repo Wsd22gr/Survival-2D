@@ -9,7 +9,7 @@ var ladder_height := 0.0
 
 func setup(surface_tile: int) -> void:
 	world_tile = surface_tile
-	top_y = Game.ground_height(world_tile)
+	top_y = Game.ground_height_at(float(world_tile + 1) * Game.TILE)
 	bottom_y = Game.cave_floor(world_tile + 1, 1) - 2.0
 	ladder_height = bottom_y - top_y
 	collision_layer = 8
@@ -69,6 +69,5 @@ func interact() -> void:
 
 
 func exit_to_surface(player: Node2D) -> void:
-	var landing_x := global_position.x + 24.0
-	var landing_tile := int(floor(landing_x / Game.TILE))
-	player.global_position = Vector2(landing_x, Game.ground_height(landing_tile) - 1.0)
+	var landing_x := global_position.x + Game.TILE * 2.0
+	player.global_position = Vector2(landing_x, Game.ground_height_at(landing_x) - 1.0)

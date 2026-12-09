@@ -46,77 +46,77 @@ func _stats_from_type() -> void:
 	var dist := absi(chunk_index * Game.CHUNK_TILES)
 	match etype:
 		"slime":
-			max_hp = 22 + dist / 400.0
-			power = 8 + dist / 500
-			damage = 6
+			max_hp = 30 + dist / 360.0
+			power = 10 + dist / 450
+			damage = 8
 			speed = 55
-			xp_reward = 6
+			xp_reward = 7
 		"goblin":
-			max_hp = 34 + dist / 280.0
-			power = 14 + dist / 380
-			damage = 9
+			max_hp = 44 + dist / 250.0
+			power = 17 + dist / 340
+			damage = 11
 			speed = 85
-			xp_reward = 10
+			xp_reward = 12
 		"wolf":
-			max_hp = 40 + dist / 250.0
-			power = 18 + dist / 320
-			damage = 12
+			max_hp = 52 + dist / 225.0
+			power = 22 + dist / 290
+			damage = 14
 			speed = 110
-			xp_reward = 14
+			xp_reward = 16
 		"skeleton":
-			max_hp = 55 + dist / 200.0
-			power = 24 + dist / 260
-			damage = 14
+			max_hp = 68 + dist / 180.0
+			power = 29 + dist / 235
+			damage = 17
 			speed = 80
-			xp_reward = 18
+			xp_reward = 20
 		"brute":
-			max_hp = 90 + dist / 160.0
-			power = 32 + dist / 200
-			damage = 18
+			max_hp = 112 + dist / 145.0
+			power = 39 + dist / 180
+			damage = 22
 			speed = 60
-			xp_reward = 26
+			xp_reward = 29
 		"samurai":
-			max_hp = 72 + dist / 220.0
-			power = 25 + dist / 280
-			damage = 14
+			max_hp = 90 + dist / 200.0
+			power = 31 + dist / 250
+			damage = 18
 			speed = 76
-			xp_reward = 24
+			xp_reward = 27
 		"bat":
-			max_hp = 24 + dist / 300.0
-			power = 12 + dist / 400
-			damage = 7
+			max_hp = 32 + dist / 270.0
+			power = 15 + dist / 360
+			damage = 9
 			speed = 92
-			xp_reward = 9
+			xp_reward = 10
 		"boar":
-			max_hp = 62 + dist / 240.0
-			power = 20 + dist / 280
-			damage = 15
+			max_hp = 78 + dist / 215.0
+			power = 25 + dist / 255
+			damage = 18
 			speed = 125
-			xp_reward = 18
+			xp_reward = 21
 		"scorpion":
-			max_hp = 48 + dist / 240.0
-			power = 19 + dist / 280
-			damage = 13
-			speed = 72
-			xp_reward = 17
-		"wraith":
-			max_hp = 46 + dist / 210.0
-			power = 26 + dist / 220
+			max_hp = 62 + dist / 210.0
+			power = 24 + dist / 255
 			damage = 16
+			speed = 72
+			xp_reward = 19
+		"wraith":
+			max_hp = 60 + dist / 190.0
+			power = 32 + dist / 200
+			damage = 19
 			speed = 88
-			xp_reward = 22
+			xp_reward = 25
 		"dragon":
-			max_hp = 145 + dist / 40.0
-			power = 42 + dist / 90
-			damage = 20
+			max_hp = 180 + dist / 36.0
+			power = 50 + dist / 80
+			damage = 25
 			speed = 62
-			xp_reward = 48
+			xp_reward = 55
 		"boss":
-			max_hp = 420 + dist / 40.0
-			power = 80 + dist / 80
-			damage = 28
+			max_hp = 520 + dist / 36.0
+			power = 95 + dist / 72
+			damage = 34
 			speed = 95
-			xp_reward = 120
+			xp_reward = 140
 	hp = max_hp
 
 
@@ -151,6 +151,11 @@ func _build() -> void:
 
 	vis = Node2D.new()
 	add_child(vis)
+	var outline := ColorRect.new()
+	outline.size = Vector2(w + 4.0, h + 4.0)
+	outline.position = Vector2(-w * 0.5 - 2.0, -h - 2.0)
+	outline.color = _color().darkened(0.48)
+	vis.add_child(outline)
 	body = ColorRect.new()
 	body.name = "Body"
 	body.size = Vector2(w, h)

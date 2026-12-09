@@ -27,6 +27,8 @@ var right_leg: Node2D
 var walk_time := 0.0
 var coyote_time := 0.0
 var jump_buffer := 0.0
+var blocked_move_time := 0.0
+var unstick_cooldown := 0.0
 var climbing := false
 var climb_ladder: CaveLadder
 var dust_particles: CPUParticles2D
@@ -240,6 +242,7 @@ func _make_leg(leg_name: String, x: float) -> Node2D:
 
 func _physics_process(delta: float) -> void:
 	var was_on_floor := is_on_floor()
+	unstick_cooldown = maxf(0.0, unstick_cooldown - delta)
 	var dir := Input.get_axis("move_left", "move_right")
 	var jump_pressed := Input.is_action_just_pressed("jump")
 	var moved_on_ladder := false
@@ -292,7 +295,17 @@ func _physics_process(delta: float) -> void:
 			vis.scale.x = float(facing)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, SPEED * 6.0 * delta)
+		var previous_x := global_position.x
 		move_and_slide()
+		if dir != 0.0 and is_on_floor() and absf(global_position.x - previous_x) < 0.5:
+			blocked_move_time += delta
+			if blocked_move_time >= 0.16 and unstick_cooldown <= 0.0:
+				if not _try_step_up(dir):
+					velocity.y = JUMP * 0.65
+				blocked_move_time = 0.0
+				unstick_cooldown = 0.45
+		else:
+			blocked_move_time = 0.0
 		var landed := not was_on_floor and is_on_floor()
 		if landed:
 			_emit_dust(0.95)
@@ -436,6 +449,11 @@ func _try_shoot() -> void:
 
 
 func _try_interact() -> void:
+	if climbing and is_instance_valid(climb_ladder):
+		climb_ladder.exit_to_surface(self)
+		finish_cave_exit()
+		Game.save_current_game()
+		return
 	for a in interact_area.get_overlapping_areas():
 		var n: Node = a
 		if n.has_method("interact"):
@@ -444,12 +462,35 @@ func _try_interact() -> void:
 		if n.get_parent() and n.get_parent().has_method("interact"):
 			n.get_parent().interact()
 			return
+	if global_position.y > Game.ground_height_at(global_position.x) + 80.0:
+		var world := get_parent()
+		if world.has_method("return_to_surface"):
+			world.return_to_surface(self)
 
 
 func start_climbing(ladder: CaveLadder) -> void:
 	climb_ladder = ladder
 	climbing = true
+	blocked_move_time = 0.0
 	velocity = Vector2.ZERO
+
+
+func finish_cave_exit() -> void:
+	climb_ladder = null
+	climbing = false
+	blocked_move_time = 0.0
+	velocity = Vector2.ZERO
+
+
+func _try_step_up(direction: float) -> bool:
+	for step_height in [4.0, 8.0, 12.0]:
+		var raised_transform := global_transform
+		raised_transform.origin.y -= step_height
+		if not test_move(raised_transform, Vector2(signf(direction) * 6.0, 0.0)):
+			global_position.y -= step_height
+			velocity.y = 0.0
+			return true
+	return false
 
 
 func _on_hurt_area(area: Area2D) -> void:

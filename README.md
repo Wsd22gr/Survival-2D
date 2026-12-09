@@ -21,7 +21,7 @@ Zapis wykonuje się automatycznie co kilka sekund i po aktywacji checkpointu. W 
 | **W / S** lub **↑ / ↓** | Wspinaj się w górę lub w dół po drabinie |
 | **J** lub **lewy przycisk myszy** | Atak wręcz; wyposażony łuk wystrzeliwuje strzałę |
 | **F** | Strzał z wyposażonego łuku |
-| **E** | Otwórz skrzynię, zapisz punkt kontrolny lub wejdź na drabinę |
+| **E** | Otwórz skrzynię, zapisz punkt kontrolny lub wejdź na drabinę; w jaskini poza zasięgiem obiektów wraca na powierzchnię |
 | **1–8** | Wybierz przedmiot na pasku szybkiego dostępu |
 | **Q** | Użyj wybranego jedzenia/mikstury albo załóż wybraną zbroję |
 | **I** | Ekwipunek |
@@ -43,13 +43,14 @@ Menu główne umożliwia kontynuowanie zapisu, rozpoczęcie nowej gry z potwierd
 - Drzewa zmieniają wygląd zależnie od klimatu: rosną tu m.in. kwitnące drzewa sakury, ośnieżone sosny, bagienne konary i kaktusy. Drzewa i część stworzeń mają delikatną animację.
 - Głód i pragnienie spadają wolniej niż wcześniej. Gdy jedno z nich osiągnie zero, postać traci zdrowie. Jedzenie, woda i mikstury uzupełniają odpowiednie potrzeby lub leczą.
 - Ogniska-punkty kontrolne generują się co 100 kratek i aktywują automatycznie po podejściu; **E** pozostaje ręczną interakcją. Aktywacja zapisuje pozycję, robi kopię zapisu, wyświetla komunikat, animuje płomień i odtwarza krótki dźwięk. Po śmierci postać wraca do ostatniego aktywowanego punktu, również po wczytaniu gry.
-- Wejścia do jaskiń są oznaczone światłem, a przy drabinach widnieją drogowskazy do powierzchni i tuneli. Naciśnij **E** i używaj **W/S** lub **↑/↓**, by przejść między powierzchnią a dwoma piętrami. Drabina prowadzi z powrotem na powierzchnię, więc nie trzeba ginąć, aby opuścić jaskinię.
+- Wejścia do jaskiń są oznaczone światłem, a przy drabinach widnieją drogowskazy do powierzchni i tuneli. Naciśnij **E** i używaj **W/S** lub **↑/↓**, by przejść między powierzchnią a dwoma piętrami. Poza zasięgiem skrzyń i innych obiektów **E** działa jako awaryjny powrót na powierzchnię, więc z jaskini można wyjść bez wspinania się i bez utraty życia.
+- Na powierzchni oraz w obu poziomach jaskiń proceduralnie rozmieszczane są widoczne znajdźki: drewno, kamień, zioła, jagody, jedzenie, woda, żelazo, kryształy i rzadkie monety lub smocze łuski. Podnieś je, przechodząc obok; zebrane przedmioty zapisują się i nie odradzają się po ponownym wczytaniu.
 - Poziomy zdobywa się za pokonywanie potworów. Poziom zwiększa moc i maksymalne zdrowie; broń i zbroja również wpływają na moc, obrażenia lub obronę.
 - Boss pojawia się po przekroczeniu 1800 kratek od początku, a następne spotkania są rozmieszczone dalej w odstępach 2200 kratek. Zwycięstwo nie kończy gry.
 
 ## Walka, łupy i budowanie
 
-Potwory mają własne zdrowie, moc, obrażenia i łupy. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony, zjawy i rzadkie smoki w biomie wulkanicznym. Smok szybuje nad ziemią, macha skrzydłami, zieje ogniem i upuszcza smocze łuski. Stworzenia mają odrębne sylwetki i detale, a ich ruch, skrzydła, ogony, ataki i otrzymywanie obrażeń są animowane. Gracz ma animacje chodzenia, wspinaczki, skoku, spadania, lądowania, obrażeń i odrodzenia; kamera płynnie wyprzedza ruch i lekko reaguje na uderzenia.
+Potwory mają własne zdrowie, moc, obrażenia i łupy, a ich wytrzymałość i siła rosną wraz z odległością od początku świata. Oprócz szlamów, goblinów, wilków, szkieletów, osiłków i samurajów można spotkać nietoperze, dziki, skorpiony, zjawy i rzadkie smoki w biomie wulkanicznym. Smok szybuje nad ziemią, macha skrzydłami, zieje ogniem i upuszcza smocze łuski. Stworzenia mają odrębne sylwetki i detale, a ich ruch, skrzydła, ogony, ataki i otrzymywanie obrażeń są animowane. Gracz ma animacje chodzenia, wspinaczki, skoku, spadania, lądowania, obrażeń i odrodzenia; kamera płynnie wyprzedza ruch i lekko reaguje na uderzenia. Jeśli postać utknie na niskiej przeszkodzie, sterowanie automatycznie próbuje bezpiecznie wejść na nią lub przeskoczyć.
 
 Zbieraj drewno, kamień, żelazo, skórę, kryształy, grzyby, jagody i monety, aby wytwarzać broń, zbroje, jedzenie, eliksiry oraz bloki konstrukcyjne. Wybierz blok na pasku (klawiszem **1–8** lub kliknięciem w plecaku) i naciśnij **G**, aby postawić go przed postacią. Konstrukcje są zapisywane i odtwarzane po ponownym wczytaniu świata.
 
