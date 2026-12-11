@@ -22,6 +22,7 @@ var weapon_bowstring: Line2D
 var weapon_root: Node2D
 var slash_fx: Line2D
 var slash_shape: RectangleShape2D
+var slash_collision: CollisionShape2D
 var held_item_visual: Node2D
 var held_item_body: Polygon2D
 var held_item_detail: Polygon2D
@@ -195,12 +196,12 @@ func _build_areas() -> void:
 	slash.collision_layer = 0
 	slash.collision_mask = 4
 	slash.monitoring = false
-	var sshape := CollisionShape2D.new()
+	slash_collision = CollisionShape2D.new()
 	slash_shape = RectangleShape2D.new()
 	slash_shape.size = Vector2(38, 28)
-	sshape.shape = slash_shape
-	sshape.position = Vector2(24, -16)
-	slash.add_child(sshape)
+	slash_collision.shape = slash_shape
+	slash_collision.position = Vector2(24, -16)
+	slash.add_child(slash_collision)
 	add_child(slash)
 
 	var hurt := Area2D.new()
@@ -400,7 +401,7 @@ func _try_attack() -> void:
 	var weapon_tint: Color = weapon_definition.get("color", Color.WHITE)
 	slash_fx.default_color = Color(weapon_tint.r, weapon_tint.g, weapon_tint.b, 0.92) if Game.player_attack_element() != "" else Color(0.95, 0.86, 0.62, 0.9)
 	slash_shape.size.x = Game.player_attack_range()
-	slash_shape.position.x = slash_shape.size.x * 0.5
+	slash_collision.position.x = slash_shape.size.x * 0.5
 	slash.position.x = 0.0
 	slash_fx.scale.x = slash_shape.size.x / 42.0
 	weapon_root.rotation = -0.9

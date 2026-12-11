@@ -56,6 +56,12 @@ func _run_tests() -> void:
 	_check(paused and pause_menu.page == "pause", "ESC z ustawień powinno wracać do menu pauzy.")
 	pause_menu._input(escape)
 	_check(not paused, "Wznowienie powinno przywrócić rozgrywkę.")
+	player.attack_cd = 0.0
+	player._try_attack()
+	for _frame in 2:
+		await physics_frame
+	_check(is_equal_approx(player.slash_collision.position.x, player.slash_shape.size.x * 0.5), "Hitbox ataku powinien ustawić pozycję CollisionShape2D, a nie RectangleShape2D.")
+	_check(is_equal_approx(player.slash.position.x, 0.0), "Pozycja głównego obszaru ataku powinna pozostać bez przesunięcia.")
 	var start_x := player.global_position.x
 	Input.action_press("move_right")
 	for _frame in 90:
